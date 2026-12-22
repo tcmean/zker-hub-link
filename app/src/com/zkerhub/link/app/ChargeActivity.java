@@ -701,23 +701,32 @@ public final class ChargeActivity extends Activity {
         ChoiceRow names = new ChoiceRow(this);
         for (final String name : prefs.providers()) {
             LinearLayout item = Ui.row(this);
+            item.setBackground(Ui.edged(this, Theme.pageBg));
             TextView use = Ui.button(this, name, false, new Runnable() {
                 @Override
                 public void run() {
                     useProvider(name);
                 }
             });
+            use.setBackground(null);
+            use.setMinWidth(0);
+            use.setPadding(Ui.dp(this, Theme.SPACE_M_DP), 0, Ui.dp(this, Theme.SPACE_XS_DP), 0);
             if (face != null && ChargeSessions.sameProvider(name, face.provider)) {
                 use.setTextColor(Theme.accent);
             }
             item.addView(use, Ui.wrap(this, false));
-            item.addView(Ui.button(this, "\u00d7", false, new Runnable() {
+            TextView remove = Ui.button(this, "\u00d7", false, new Runnable() {
                 @Override
                 public void run() {
                     prefs.removeProvider(name);
                     showPane();
                 }
-            }), Ui.wrap(this, false));
+            });
+            remove.setBackground(null);
+            remove.setMinWidth(0);
+            remove.setTextColor(Theme.pageMuted);
+            remove.setPadding(Ui.dp(this, Theme.SPACE_XS_DP), 0, Ui.dp(this, Theme.SPACE_M_DP), 0);
+            item.addView(remove, Ui.wrap(this, false));
             names.addView(item);
         }
         paneBox.addView(names, Ui.below(this, -1));

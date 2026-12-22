@@ -937,8 +937,8 @@ public final class MapUiTests {
             eq(Double.parseDouble(m.group(i + 1)), MapBackground.COARSE_BOX[i]);
         }
         // A missing or bad file leaves the page working without a background
-        String file2 = code("MapFile");
-        check(file2.contains("return background;") && file2.contains("background = null;"), "the loader gives null on failure");
+        String cache = code("MapCache");
+        check(cache.contains("MapBackground.load(") && cache.contains("return null;"), "the loader gives null on failure");
         check(code("MapView").contains("backdrop != null ? Theme.mapSea : Theme.mapBg") && flat(code("MapView")).contains("if(backdrop!=null){drawBackdrop("), "no background, the plain map");
     }
 

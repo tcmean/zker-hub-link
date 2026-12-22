@@ -550,9 +550,9 @@ public final class EffectTests {
     /* ------------------------------------------------------------------ K28, K30, K31, K32 */
 
     static void edgeColours() {
-        eq(7, WarningLook.EdgeColour.values().length);
-        eq(7, Theme.EDGE_DAY.length);
-        eq(7, Theme.EDGE_NIGHT.length);
+        eq(11, WarningLook.EdgeColour.values().length);
+        eq(11, Theme.EDGE_DAY.length);
+        eq(11, Theme.EDGE_NIGHT.length);
         for (int i = 0; i < 7; i++) {
             eq(0xFF, Theme.EDGE_DAY[i] >>> 24);
             eq(0xFF, Theme.EDGE_NIGHT[i] >>> 24);

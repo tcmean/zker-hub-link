@@ -641,7 +641,7 @@ public final class RailIconTests {
         check(view.contains("offIcons(c, l, turn, head + l.signOffset(grow));"), "drawn inside each style, so they crossfade with it");
         check(view.contains("icons.set(RailOffIcons.HUD, !state.hudOn, state.snoozing);"), "HUD off is the stored switch (O13)");
         check(view.contains("icons.set(RailOffIcons.VISUAL, state.visualOff, state.snoozing);"), "Visual off is the session switch");
-        check(!Settings.defaults().chimeOn, "chime is off by default: a fresh install shows its slashed icon, settled");
+        check(Settings.defaults().chimeOn, "chime is on by default");
         check(!view.contains("onTouchEvent") || !view.substring(view.indexOf("onTouchEvent")).contains("RailOffIcons"), "an icon is not a button (O8)");
         // No animation outside Anim, one stroke for all three icons
         check(!src("RailOffIcons").contains("android.") && !src("RailOffIcons").contains("Handler"), "the model is plain Java over Anim");

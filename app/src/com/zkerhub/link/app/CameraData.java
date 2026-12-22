@@ -9,46 +9,20 @@ import java.io.InputStream;
  * so the Cameras settings page and homepage card can show the live dataset count or error cleanly (A6 P1/P4).
  */
 final class CameraData {
-    private static CameraFile cached;
-    private static String error;
-    private static boolean loaded;
+    private static String lastError;
 
     private CameraData() {
     }
 
-    /** Loads and caches {@code sg_cameras.bin}; returns null when missing or damaged and records the reason in {@link #error()}. */
+    /** Returns the active region pack's {@link CameraFile} from {@link MapCache}; returns null when missing or damaged. */
     static synchronized CameraFile load(Context context) {
-        if (loaded) {
-            return cached;
-        }
-        loaded = true;
-        int id = context.getResources().getIdentifier("sg_cameras", "raw", context.getPackageName());
-        if (id == 0) {
-            error = "Camera file is missing";
-            return null;
-        }
-        InputStream in = null;
-        try {
-            in = context.getResources().openRawResource(id);
-            cached = CameraFile.load(in);
-            error = null;
-        } catch (IOException | RuntimeException e) {
-            cached = null;
-            error = e.getMessage() == null ? "Camera file error" : e.getMessage();
-        } finally {
-            if (in != null) {
-                try {
-                    in.close();
-                } catch (IOException ignored) {
-                    // nothing left to do
-                }
-            }
-        }
-        return cached;
+        CameraFile cf = MapCache.cameras(context);
+        lastError = MapCache.cameraError(context);
+        return cf;
     }
 
     static synchronized String error() {
-        return error;
+        return lastError;
     }
 
     /** Formats a {@code yyyymmdd} integer date as {@code yyyy-mm-dd}, or empty string when 0. */
@@ -64,7 +38,7 @@ final class CameraData {
     static String statusLine(Context context, int userCount, int mutedCount) {
         CameraFile file = load(context);
         if (file == null) {
-            return error == null ? "Camera file unavailable" : error;
+            return lastError == null ? "Camera file unavailable" : lastError;
         }
         StringBuilder sb = new StringBuilder();
         sb.append(file.count()).append(" cameras");
@@ -122,16 +96,26 @@ final class CameraData {
         return "Camera #" + id;
     }
 
-    /** Per-source dates and staleness note (S126b item 7: warns honestly when the speed list is over 12 months older than buildDate). */
+    /** Per-source dates and staleness note (omits Singapore LTA dates on OSM-only regional packs). */
     static String sourcesLine(Context context) {
         CameraFile file = load(context);
         if (file == null) {
             return "";
         }
         StringBuilder sb = new StringBuilder();
-        sb.append("Speed list ").append(orUnknown(file.speedListDate()));
-        sb.append(" · Mobile ").append(orUnknown(file.mobileListDate()));
-        sb.append(" · OSM ").append(orUnknown(file.osmDate()));
+        if (file.speedListDate() > 0) {
+            sb.append("Speed list ").append(formatDate(file.speedListDate()));
+        }
+        if (file.mobileListDate() > 0) {
+            if (sb.length() > 0) {
+                sb.append(" · ");
+            }
+            sb.append("Mobile ").append(formatDate(file.mobileListDate()));
+        }
+        if (sb.length() > 0) {
+            sb.append(" · ");
+        }
+        sb.append("OSM ").append(orUnknown(file.osmDate()));
         if (isStale(file.speedListDate(), file.buildDate())) {
             sb.append(" · Data may be out of date (> 12 months old)");
         }

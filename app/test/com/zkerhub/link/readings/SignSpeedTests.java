@@ -998,7 +998,7 @@ final class SignSpeedTests {
         check(flat(sign).contains("newVehicleSignals.Signal(\"speed\",VehicleSignals.Kind.SENSOR_VALUE,CarSensors.SPEED,0,\"speed\")"), "speed by value");
         // no new permission: the manifest still asks for the seven
         String manifest = new String(Files.readAllBytes(probeDir.resolve("AndroidManifest.xml")), StandardCharsets.UTF_8);
-        eq(7, countOf(manifest, "<uses-permission"));
+        eq(9, countOf(manifest, "<uses-permission"));
         // the step's id joins the allow list and nothing else does (the whole list is checked in ProbeTests too)
         String guided = code(dir.resolve("GuidedSession.java"));
         Set<String> ids = ProbeTests.backgroundWatchIds(guided);

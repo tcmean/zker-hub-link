@@ -375,9 +375,9 @@ final class ChargeText {
     /** The efficiency of one charge in percent for an average: the charger ratio when it shows, else the car's; NaN when neither does (a late charge has one of them only, CP14). */
     static double efficiency(ChargeLog.Summary s, double todayCapacity) {
         ChargeMath.Ratios r = ChargeSessions.ratios(s, todayCapacity);
-        ChargeMath.Ratio best = r.intoBatteryOverCharger != null && r.intoBatteryOverCharger.show
+        ChargeMath.Ratio best = r.intoBatteryOverCharger != null && r.intoBatteryOverCharger.range != null
                 ? r.intoBatteryOverCharger
-                : r.intoBatteryOverCar != null && r.intoBatteryOverCar.show ? r.intoBatteryOverCar : null;
+                : r.intoBatteryOverCar != null && r.intoBatteryOverCar.range != null ? r.intoBatteryOverCar : null;
         // over the whole cannot be right, whichever figure it comes from: the This charge page says "Check the figures", an average leaves it out
         return best != null && best.range != null && best.range.value <= Theme.CHARGE_PERCENT ? best.range.value : Double.NaN;
     }

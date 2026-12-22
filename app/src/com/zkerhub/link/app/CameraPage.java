@@ -453,7 +453,7 @@ final class CameraPage {
 
     private View buildLookSampleView() {
         final float density = context.getResources().getDisplayMetrics().density;
-        final CameraBadgeDraw draw = new CameraBadgeDraw();
+        final CameraBadgeDraw draw = new CameraBadgeDraw(false);
         final float[] dummyRect = new float[4];
         final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Paint signFace = new Paint(Paint.ANTI_ALIAS_FLAG);

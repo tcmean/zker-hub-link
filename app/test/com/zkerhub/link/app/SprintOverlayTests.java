@@ -1310,7 +1310,7 @@ public final class SprintOverlayTests {
         }
         check(code("SprintArm").contains("moveTaskToBack(true)"), "the one place that sends the task back");
         String manifest = new String(Files.readAllBytes(probeDir.resolve("AndroidManifest.xml")), StandardCharsets.UTF_8);
-        eq(7, manifest.split("<uses-permission ", -1).length - 1);
+        eq(9, manifest.split("<uses-permission ", -1).length - 1);
         eq(3, manifest.split("<service ", -1).length - 1);
     }
 

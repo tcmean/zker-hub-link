@@ -31,9 +31,11 @@ tools/apk-share/.logs/
 
 # TomTom API key for the speed-limit app part (never commit)
 app/keys.properties
-# OSM tool: raw Overpass response
+# OSM tool: raw Overpass response and downloaded map pack extracts/output
 tools/osm-limits/.cache/
 tools/speed-cameras/.cache/
+tools/maps/.cache/
+tools/maps/dist/
 
 # Private working files (also export-ignored in .gitattributes)
 /.dashboard-private/

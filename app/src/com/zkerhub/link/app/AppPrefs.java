@@ -945,6 +945,14 @@ final class AppPrefs implements QuickItems.Store {
         return SettingsCodec.hudAreaFull(all());
     }
 
+    boolean hudSignWhite() {
+        Object v = all().get(SettingsCodec.HUD_SIGN_WHITE);
+        if (v instanceof Boolean) {
+            return (Boolean) v;
+        }
+        return SettingsCodec.integer(all(), SettingsCodec.HUD_SIGN_WHITE, 0) != 0;
+    }
+
     /**
      * Stores Standard's place (percent from the HUD page's sliders) and the size, clamped so a stored value is always inside the
      * display (S53 H6). A size change keeps each mode's centre (S129e 6). The old percentage keys are no longer written.
@@ -994,5 +1002,25 @@ final class AppPrefs implements QuickItems.Store {
 
     void setCamUsers(java.util.List<CameraStore.UserCamera> users) {
         prefs.edit().putString(SettingsCodec.CAM_USER_LIST, CameraStore.formatUsers(users)).apply();
+    }
+
+    String mapActiveId() {
+        return SettingsCodec.string(all(), SettingsCodec.MAP_ACTIVE_ID, PackMeta.BUNDLED_ID);
+    }
+
+    boolean mapBundledOff() {
+        return SettingsCodec.bool(all(), SettingsCodec.MAP_BUNDLED_OFF, false);
+    }
+
+    boolean mapAutoSwitch() {
+        return SettingsCodec.bool(all(), SettingsCodec.MAP_AUTO_SWITCH, true);
+    }
+
+    void setMapAutoSwitch(boolean on) {
+        prefs.edit().putBoolean(SettingsCodec.MAP_AUTO_SWITCH, on).apply();
+    }
+
+    void putString(String key, String value) {
+        prefs.edit().putString(key, value).apply();
     }
 }

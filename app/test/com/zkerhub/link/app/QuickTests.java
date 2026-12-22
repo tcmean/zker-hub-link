@@ -282,8 +282,8 @@ public final class QuickTests {
 
     static void catalogue() throws Exception {
         QuickItems.Item[] all = QuickItems.Item.values();
-        // quick-hub + A6: the 13 stored items keep their numbers, followed by the 8 tab items and Mark camera
-        eq(13 + 9, all.length);
+        // quick-hub + A6 + 1.1.0: the 13 stored items keep their numbers, followed by the 8 tab items, Mark camera and Edge warning
+        eq(13 + 10, all.length);
         eq(12, QuickItems.SLOT_ITEMS);
         eq(QuickItems.Item.HIDE, all[QuickItems.SLOT_ITEMS]);
         Set<String> labels = new HashSet<>();
@@ -558,10 +558,10 @@ public final class QuickTests {
         model.tap(QuickItems.Item.CHIME, 0);
         boolean chime = store.settings().chimeOn;
         eq(v0 + 20, store.settings().volume);
-        check(chime, "the chime went on");
+        check(!chime, "the chime went off");
         // Undo reverts only the last tap
         model.undo();
-        check(!store.settings().chimeOn, "the chime tap is undone");
+        check(store.settings().chimeOn, "the chime tap is undone");
         eq(v0 + 20, store.settings().volume);
         check(!model.canUndo(), "one Undo per tap: the older ones are gone");
         model.undo();
@@ -850,7 +850,8 @@ public final class QuickTests {
     static void slotRule() throws Exception {
         int count = QuickItems.SLOT_ITEMS;
         for (int v = -3; v < QuickItems.Item.values().length + 20; v++) {
-            boolean ok = (v >= 0 && v < count) || v == QuickItems.Item.MARK_CAMERA.ordinal();
+            boolean ok = (v >= 0 && v < count) || v == QuickItems.Item.MARK_CAMERA.ordinal()
+                    || v == QuickItems.Item.EDGE_WARNING.ordinal();
             eq(ok, QuickItems.valid(v));
             eq(ok ? 1 : 0, QuickItems.fromSlots(new int[] {v}).length);
             eq(ok ? QuickItems.Item.values()[v].label : "Empty", QuickItems.slotLabel(v));
@@ -950,14 +951,14 @@ public final class QuickTests {
         check(!model.canUndo(), "a no-op tap leaves no stale Undo (P14)");
         // Sound and look are real items now (B-2, B-4): one Undo each, and Undo puts back only the last
         model.tap(QuickItems.Item.CHIME, 0);
-        eq(false, store.settings().chimeOn);
+        eq(true, store.settings().chimeOn);
         int sound0 = store.settings().chimeSound;
         model.tap(QuickItems.Item.SOUND, 0);
         check(model.canUndo(), "a sound tap has an Undo");
         model.tap(QuickItems.Item.LOOK, 0);
         check(model.canUndo(), "so does a look tap");
         model.undo();
-        eq(false, store.settings().chimeOn);
+        eq(true, store.settings().chimeOn);
         check(store.settings().chimeSound != sound0, "Undo of the look leaves the sound alone");
         // P15: Undo of ending a snooze early brings the snooze back
         model.tap(QuickItems.Item.SNOOZE, 0);
@@ -1219,7 +1220,7 @@ public final class QuickTests {
         check(!block.contains("setKeepScreenOn") && !block.contains("WakeLock"), "nothing that keeps the screen on");
         // Seven permissions: the manifest has not grown
         String manifest = read("AndroidManifest.xml");
-        eq(7, count(manifest, "<uses-permission"));
+        eq(9, count(manifest, "<uses-permission"));
         // Theme owns every number the new views use
         check(Theme.QUICK_BUTTON_DP >= Theme.TOUCH_MIN_DP, "the button is a 76 dp target");
         check(Theme.QUICK_PANEL_WIDTH_DP > 2 * Theme.TOUCH_MIN_DP, "the panel can hold a stepper");

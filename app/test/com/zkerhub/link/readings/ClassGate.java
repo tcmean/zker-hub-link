@@ -36,6 +36,8 @@ public final class ClassGate {
     static final String PROBE = "com/zkerhub/link/readings/";
     static final String QR = "io/nayuki/qrcodegen/";
     static final String NET_CLASS = APP + "TomTomClient";
+    static final String GITHUB_CLASS = APP + "GitHubClient";
+    static final String APK_PROVIDER_CLASS = APP + "ApkFileProvider";
     static final String SERVICE_CLASS = APP + "DriveService";
     static final String CHARGE_CLASS = APP + "ChargeService";
     static final String KEYS_CLASS = APP + "AppKeys";
@@ -97,7 +99,8 @@ public final class ClassGate {
     /** Shell types: only Getprop. */
     private static final String[] SHELL_ONLY_CLASS = {"java/lang/Process", "java/lang/ProcessBuilder"};
     /** Source files that exist once: the file name and the folder where it may live (S37, S45). */
-    private static final String[][] ONE_FILE = {{"TomTomClient.java", APP}, {"DriveService.java", APP}, {"ChargeService.java", APP},
+    private static final String[][] ONE_FILE = {{"TomTomClient.java", APP}, {"GitHubClient.java", APP},
+            {"ApkFileProvider.java", APP}, {"DriveService.java", APP}, {"ChargeService.java", APP},
             {"ReflectGate.java", PROBE}, {"Getprop.java", PROBE}, {"RawForm.java", PROBE}};
 
     /** Class names (slashes) and member entries ("owner#name") from the allowlist file. */
@@ -837,6 +840,14 @@ public final class ClassGate {
             return isOneClass(self, source, NET_CLASS);
         }
 
+        boolean isGitHub() {
+            return isOneClass(self, source, GITHUB_CLASS);
+        }
+
+        boolean isApkProvider() {
+            return isOneClass(self, source, APK_PROVIDER_CLASS);
+        }
+
         /** The two classes that may start a foreground service: the drive and the charging tracker (C2, C5). */
         boolean isService() {
             return isOneClass(self, source, SERVICE_CLASS) || isOneClass(self, source, CHARGE_CLASS);
@@ -991,8 +1002,10 @@ public final class ClassGate {
             }
             for (String p : NET_PREFIX) {
                 if (cls.startsWith(p)) {
-                    if (!isTomTom()) {
-                        issues.add(self + ": refers to " + what + " (network classes are for TomTomClient only)");
+                    boolean allowedNet = isTomTom() || isGitHub()
+                            || (isApkProvider() && cls.equals("android/net/Uri"));
+                    if (!allowedNet) {
+                        issues.add(self + ": refers to " + what + " (network classes are for TomTomClient and GitHubClient only)");
                     }
                     return;
                 }

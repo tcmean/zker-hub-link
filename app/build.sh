@@ -210,7 +210,7 @@ echo "Signer SHA-256: $signer"
 # The built APK must ask for exactly these permissions
 permDump="$("$bt/aapt2" dump permissions "$apk")" || { rc=$?; echo "Build tool failed: aapt2 (exit $rc)" >&2; exit "$rc"; }
 perms="$(printf '%s\n' "$permDump" | { grep 'uses-permission' || true; } | sed -E "s/.*name='([^']+)'.*/\1/" | LC_ALL=C sort)"
-expected=('android.permission.ACCESS_NETWORK_STATE' 'android.permission.CAMERA' 'android.permission.FOREGROUND_SERVICE' 'android.permission.QUERY_ALL_PACKAGES' 'android.permission.ACCESS_FINE_LOCATION' 'android.permission.ACCESS_COARSE_LOCATION' 'android.permission.SYSTEM_ALERT_WINDOW')
+expected=('android.permission.ACCESS_NETWORK_STATE' 'android.permission.CAMERA' 'android.permission.FOREGROUND_SERVICE' 'android.permission.QUERY_ALL_PACKAGES' 'android.permission.ACCESS_FINE_LOCATION' 'android.permission.ACCESS_COARSE_LOCATION' 'android.permission.SYSTEM_ALERT_WINDOW' 'android.permission.INTERNET' 'android.permission.REQUEST_INSTALL_PACKAGES')
 expectedSorted="$(printf '%s\n' "${expected[@]}" | LC_ALL=C sort)"
 permsList="$(printf '%s' "$perms" | paste -sd, - | sed 's/,/, /g')"
 if [ "$perms" != "$expectedSorted" ]; then echo "Unexpected APK permissions: $permsList" >&2; exit 1; fi
@@ -237,8 +237,8 @@ fi
 
 # build-info.json always names the newest release build (never overwritten by --debug);
 # --debug writes build-info-debug.json so a debug build after release never blocks publish.sh or replaces the download page's main APK.
-bytes="$(stat -c %s "$apk")"
-sha256="$(sha256sum "$apk" | cut -d' ' -f1 | tr 'A-F' 'a-f')"
+if stat -c %s "$apk" >/dev/null 2>&1; then bytes="$(stat -c %s "$apk")"; else bytes="$(stat -f %z "$apk")"; fi
+if command -v sha256sum >/dev/null 2>&1; then sha256="$(sha256sum "$apk" | cut -d' ' -f1 | tr 'A-F' 'a-f')"; else sha256="$(shasum -a 256 "$apk" | cut -d' ' -f1 | tr 'A-F' 'a-f')"; fi
 builtAt="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 infoFile="$build/build-info.json"
 if [ "$DEBUG" -eq 1 ]; then infoFile="$build/build-info-debug.json"; fi

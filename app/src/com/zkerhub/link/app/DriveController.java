@@ -23,7 +23,7 @@ final class DriveController implements CarInputs.Sink {
     static final double MIN_HEADING_KMH = 5;
     private static final int NONE = -1;
 
-    private final OsmLimits osm;
+    private OsmLimits osm;
     private final Clock clock;
     private final ChimeSink chimes;
     private final WarningEngine engine;
@@ -256,6 +256,13 @@ final class DriveController implements CarInputs.Sink {
     /** Speed-camera alert engine (A6). Null for none. */
     void setCameras(CameraEngine next) {
         cameras = next;
+    }
+
+    /** Hot-swaps the active region's OSM speed-limit dataset when switching or updating map packs. */
+    void setMap(OsmLimits next) {
+        this.osm = next;
+        this.osmResult = null;
+        this.osmEdited = false;
     }
 
     /**

@@ -162,7 +162,7 @@ export function landRings(chains, box) {
     let cur = first;
     for (;;) {
       taken.add(cur);
-      ring.push(...pieces[cur]);
+      for (const pt of pieces[cur]) ring.push(pt);
       const e = edgePos(pieces[cur][pieces[cur].length - 1], box);
       let next = -1, d = Infinity;
       for (let j = 0; j < pieces.length; j++) {

@@ -223,8 +223,8 @@ public final class PowerTests {
         eq(PowerBar.SMOOTH, PowerBar.look(stored(SettingsCodec.POWER_FILL, 9)).fill);
         eq(PowerBar.STEP, PowerBar.look(stored(SettingsCodec.POWER_FILL, -4)).fill);
         // DR1: the screen and the HUD each have their own direction, in either mix
-        PowerBar.Look screenVert = PowerBar.look(stored(SettingsCodec.POWER_ORIENT, 1, SettingsCodec.POWER_HUD_ORIENT, 0));
-        PowerBar.Look hudVert = PowerBar.look(stored(SettingsCodec.POWER_ORIENT, 0, SettingsCodec.POWER_HUD_ORIENT, 1));
+        PowerBar.Look screenVert = PowerBar.look(stored(SettingsCodec.POWER_HUD_LOOK, PowerBar.LOOK_BAR, SettingsCodec.POWER_ORIENT, 1, SettingsCodec.POWER_HUD_ORIENT, 0));
+        PowerBar.Look hudVert = PowerBar.look(stored(SettingsCodec.POWER_HUD_LOOK, PowerBar.LOOK_BAR, SettingsCodec.POWER_ORIENT, 0, SettingsCodec.POWER_HUD_ORIENT, 1));
         check(screenVert.vertical() && !screenVert.hudVertical(), "vertical on the screen, horizontal on the HUD");
         check(!hudVert.vertical() && hudVert.hudVertical(), "horizontal on the screen, vertical on the HUD");
         int[] area = {1920, 720, 0, 0};
@@ -1147,7 +1147,7 @@ public final class PowerTests {
                 for (int orient = 0; orient <= 1; orient++) {
                     for (int len : new int[] {Theme.POWER_HUD_LEN_MIN, Theme.POWER_HUD_LEN_DEFAULT, Theme.POWER_HUD_LEN_MAX}) {
                         for (int thick : new int[] {Theme.POWER_HUD_THICK_MIN, Theme.POWER_HUD_THICK_DEFAULT, Theme.POWER_HUD_THICK_MAX}) {
-                            Map<String, Object> m = stored(SettingsCodec.POWER_HUD_ORIENT, orient, SettingsCodec.POWER_HUD_LEN, len, SettingsCodec.POWER_HUD_THICK, thick,
+                            Map<String, Object> m = stored(SettingsCodec.POWER_HUD_LOOK, PowerBar.LOOK_BAR, SettingsCodec.POWER_HUD_ORIENT, orient, SettingsCodec.POWER_HUD_LEN, len, SettingsCodec.POWER_HUD_THICK, thick,
                                     SettingsCodec.HUD_INSET_LEFT, in[0], SettingsCodec.HUD_INSET_TOP, in[1], SettingsCodec.HUD_INSET_RIGHT, in[2], SettingsCodec.HUD_INSET_BOTTOM, in[3]);
                             int[] area = HudPlaces.area(m);
                             int[] b = PowerHud.box(m, mode);
@@ -1179,20 +1179,20 @@ public final class PowerTests {
         // Row 13: the biggest bar, at the default area, has a clear place in every mode (the Theme maxima were chosen so)
         for (HudMode mode : HudMode.values()) {
             for (int orient = 0; orient <= 1; orient++) {
-                Map<String, Object> m = stored(SettingsCodec.POWER_HUD_ORIENT, orient, SettingsCodec.POWER_HUD_LEN, Theme.POWER_HUD_LEN_MAX, SettingsCodec.POWER_HUD_THICK,
+                Map<String, Object> m = stored(SettingsCodec.POWER_HUD_LOOK, PowerBar.LOOK_BAR, SettingsCodec.POWER_HUD_ORIENT, orient, SettingsCodec.POWER_HUD_LEN, Theme.POWER_HUD_LEN_MAX, SettingsCodec.POWER_HUD_THICK,
                         Theme.POWER_HUD_THICK_MAX);
                 int[] b = PowerHud.box(m, mode);
                 check(PowerHud.room(b) && inside(b, HudPlaces.area(m)), "the largest bar is clear: " + mode + " " + orient + " " + Arrays.toString(b));
                 int[] whole = HudPlaces.area(m);
                 // L9, L10a: the default sits 380 px across and 310 px down from the area, so with the band on the longest bar is drawn where it has room; exact boxes (default area, switch on)
-                int[][][] want = {{{570, 298, 600, 44}, {490, 0, 44, 342}}, {{728, 298, 600, 44}, {490, 0, 44, 342}}, {{570, 298, 600, 44}, {490, 0, 44, 342}}};   // L11, D31, CP50: the bar over every car box (Dynamic cut to the area), the vertical kind at its own default
+                int[][][] want = {{{570, 298, 600, 44}, {575, 0, 44, 342}}, {{728, 298, 600, 44}, {575, 0, 44, 342}}, {{570, 298, 600, 44}, {390, 0, 44, 342}}};   // L11, D31, CP50: the bar over every car box (Dynamic cut to the area), the vertical kind at its own default
                 eq(Arrays.toString(want[mode.ordinal()][orient]), Arrays.toString(b));
             }
         }
         // The default (L9, CP50) is 460 px across (650 in Dynamic) and 310 px down from the area's left and top, as the pad shows it
         int[] area = HudPlaces.area(new HashMap<String, Object>());
         for (HudMode dm : HudMode.values()) {
-            int[] d = PowerHud.box(new HashMap<String, Object>(), dm);
+            int[] d = PowerHud.box(stored(SettingsCodec.POWER_HUD_LOOK, PowerBar.LOOK_BAR), dm);
             eq(area[0] + (dm == HudMode.DYNAMIC ? 650 : 460), d[0]);
             eq(area[1] + 310, d[1]);
             eq(460, Theme.POWER_HUD_DEFAULT_ACROSS);
@@ -1200,7 +1200,7 @@ public final class PowerTests {
             eq(310, Theme.POWER_HUD_DEFAULT_DOWN);
         }
         // Each mode keeps its own place
-        Map<String, Object> m = stored(SettingsCodec.POWER_HUD_KEYS[0][0], 150, SettingsCodec.POWER_HUD_KEYS[0][1], 300);
+        Map<String, Object> m = stored(SettingsCodec.POWER_HUD_LOOK, PowerBar.LOOK_BAR, SettingsCodec.POWER_HUD_KEYS[0][0], 150, SettingsCodec.POWER_HUD_KEYS[0][1], 300);
         eq(150, PowerHud.box(m, HudMode.STANDARD)[0]);
         check(PowerHud.box(m, HudMode.DYNAMIC)[0] != 150, "another mode has no place of its own");
         eq(Arrays.asList(150, 300), Arrays.asList(PowerHud.stored(m, HudMode.STANDARD)[0], PowerHud.stored(m, HudMode.STANDARD)[1]));
@@ -1248,6 +1248,7 @@ public final class PowerTests {
         Mem mem = new Mem();
         mem.m.put(SettingsCodec.HUD_ON, false);
         mem.m.put(SettingsCodec.HUD_SIGNALS, false);
+        mem.m.put(SettingsCodec.POWER_HUD_LOOK, PowerBar.LOOK_BAR);
         return mem;
     }
 
@@ -1546,7 +1547,7 @@ public final class PowerTests {
         eq(0.5, PowerBar.ease(0.5 - Theme.POWER_SNAP / 2, 0.5, 10, strong));
         check(PowerBar.ease(0.5 - 2 * Theme.POWER_SNAP, 0.5, 10, strong) < 0.5, "outside the snap it is still easing");
         // Segmented redraws only when a lit count changes; solid when a share does
-        PowerBar.Look fixedBar = PowerBar.look(stored());
+        PowerBar.Look fixedBar = PowerBar.look(stored(SettingsCodec.POWER_COLOUR_MODE, 0));
         PowerBar.Look levelBar = PowerBar.look(stored(SettingsCodec.POWER_COLOUR_MODE, 1));
         check(PowerBar.sameDrawn(fixedBar, false, Theme.POWER_SEGMENTS, 0.51, 0, 0.54, 0), "0.51 and 0.54 are both 5 cells, in one colour (Fixed)");
         check(!PowerBar.sameDrawn(levelBar, false, Theme.POWER_SEGMENTS, 0.51, 0, 0.54, 0), "the same 5 cells in a colour that moved with the level redraw (D31a)");
@@ -2212,7 +2213,7 @@ public final class PowerTests {
     /* ------------------------------------------------------------------ power-meters B-M1 (M8, M8a-M8d; rows MS1-MS22) */
 
     private static PowerBar.Look sweepLook(Object... kv) {
-        Map<String, Object> m = stored(SettingsCodec.POWER_HUD_LOOK, PowerBar.LOOK_SWEEP);
+        Map<String, Object> m = stored(SettingsCodec.POWER_HUD_LOOK, PowerBar.LOOK_SWEEP, SettingsCodec.POWER_COLOUR_MODE, 0);
         m.putAll(stored(kv));
         return PowerBar.look(m);
     }
@@ -2247,17 +2248,17 @@ public final class PowerTests {
     /** MS1 MS8 MS12 MS19 MS20 MS21: the Look defaults to the bar, the bar's own sizes and gliding are exactly today's, and the centre screen's Analog needs the HUD's style. */
     static void meterBarUnchanged() throws Exception {
         PowerBar.Look d = PowerBar.look(new HashMap<String, Object>());
-        eq(PowerBar.LOOK_BAR, d.hudLook);
+        eq(Theme.POWER_LOOK_LADDER, d.hudLook);
         eq(PowerBar.LOOK_BAR, d.screenLook);
-        check(!d.hudMeter() && !d.screenMeter(), "an old store is the bar everywhere");
+        check(d.hudMeter() && !d.screenMeter(), "default is Tape ladder on HUD, Bar on screen");
         eq(Theme.POWER_METER_SIZE_DEFAULT, d.meterSize);
         eq(Theme.POWER_METER_HUD_DEFAULT, d.meterHud);
         eq(true, d.labels);
         eq(true, d.marks);
         eq(true, d.peak);
-        // MS8: a Look this build does not know, a damaged one and a wrong type are the bar; a size off its grid is the default
+        // MS8: a Look this build does not know, a damaged one and a wrong type fall back to default; a size off its grid is the default
         for (Object bad : new Object[] {Theme.POWER_LOOK_NAMES.length + 1, -1, Theme.POWER_LOOK_NAMES.length, "sweep", 1.5, true}) {
-            eq(PowerBar.LOOK_BAR, PowerBar.look(stored(SettingsCodec.POWER_HUD_LOOK, bad)).hudLook);
+            eq(Theme.POWER_LOOK_LADDER, PowerBar.look(stored(SettingsCodec.POWER_HUD_LOOK, bad)).hudLook);
         }
         eq(PowerBar.LOOK_SWEEP, PowerBar.look(stored(SettingsCodec.POWER_HUD_LOOK, 1)).hudLook);
         eq(Theme.POWER_METER_SIZE_DEFAULT, PowerBar.look(stored(SettingsCodec.POWER_METER_SIZE, 123)).meterSize);
@@ -2268,7 +2269,7 @@ public final class PowerTests {
         for (int[] area : new int[][] {{1600, 849, 0, 0}, {1920, 660, 0, 60}, {480, 320, 20, 40}}) {
             for (float density : new float[] {1f, 2f}) {
                 for (int orient = 0; orient <= 1; orient++) {
-                    PowerBar.Look l = PowerBar.look(stored(SettingsCodec.POWER_ORIENT, orient, SettingsCodec.POWER_HUD_ORIENT, orient, SettingsCodec.POWER_SCREEN_ANALOG, true));
+                    PowerBar.Look l = PowerBar.look(stored(SettingsCodec.POWER_HUD_LOOK, PowerBar.LOOK_BAR, SettingsCodec.POWER_ORIENT, orient, SettingsCodec.POWER_HUD_ORIENT, orient, SettingsCodec.POWER_SCREEN_ANALOG, true));
                     int length = Math.min(Math.round(l.len * density), orient == 1 ? area[1] : area[0]);
                     int thick = Math.min(Math.round(l.thick * density), orient == 1 ? area[0] : area[1]);
                     int bw = orient == 1 ? thick : length;
@@ -2770,9 +2771,9 @@ public final class PowerTests {
         }
         PowerBar.Look r = PowerBar.look(m);
         check(r.sameAs(PowerBar.look(new HashMap<String, Object>())), "Reset is the default look");
-        eq(PowerBar.LOOK_BAR, r.hudLook);
+        eq(Theme.POWER_LOOK_LADDER, r.hudLook);
         eq(PowerBar.LOOK_BAR, r.screenLook);
-        check(!r.hudMeter() && !r.screenMeter(), "Bar and off");
+        check(r.hudMeter() && !r.screenMeter(), "Tape ladder on HUD and Bar on screen");
         // MS13: a change of any key that the meter's plan reads is a different plan (so the draw redraws), and the draw's own comparison names each
         PowerBar.Look base = sweepLook();
         List<String> basePlan = planText(base);

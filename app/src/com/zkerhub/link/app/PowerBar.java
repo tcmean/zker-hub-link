@@ -348,9 +348,9 @@ final class PowerBar {
         l.hudLen = onGrid(m, SettingsCodec.POWER_HUD_LEN, Theme.POWER_HUD_LEN_MIN, Theme.POWER_HUD_LEN_MAX, Theme.POWER_HUD_LEN_STEP, Theme.POWER_HUD_LEN_DEFAULT);
         l.hudThick = onGrid(m, SettingsCodec.POWER_HUD_THICK, Theme.POWER_HUD_THICK_MIN, Theme.POWER_HUD_THICK_MAX, Theme.POWER_HUD_THICK_STEP,
                 Theme.POWER_HUD_THICK_DEFAULT);
-        int looks = SettingsCodec.integer(m, SettingsCodec.POWER_HUD_LOOK, LOOK_BAR);
-        // A Look this build does not know (a later build's style, damage) is the bar, never the nearest style
-        l.hudLook = looks < LOOK_BAR || looks >= Theme.POWER_LOOK_NAMES.length ? LOOK_BAR : looks;
+        int looks = SettingsCodec.integer(m, SettingsCodec.POWER_HUD_LOOK, Theme.POWER_LOOK_LADDER);
+        // A Look this build does not know (a later build's style, damage) is the default, never the nearest style
+        l.hudLook = looks < LOOK_BAR || looks >= Theme.POWER_LOOK_NAMES.length ? Theme.POWER_LOOK_LADDER : looks;
         // The centre screen's own Look (D30). An older store has only the Analog switch: on, the screen drew the HUD's meter, so that is the Look it becomes; off or a bar HUD, the bar
         int own = SettingsCodec.integer(m, SettingsCodec.POWER_SCREEN_LOOK, -1);
         int migrated = migratedScreenLook(m);
@@ -376,7 +376,7 @@ final class PowerBar {
         int oldAccel = onGrid(m, SettingsCodec.POWER_END_ACCEL, 0, Theme.POWER_COLOURS.length, 1, 0);
         int oldRegen = onGrid(m, SettingsCodec.POWER_END_REGEN, 0, Theme.POWER_COLOURS.length, 1, 0);
         int old = Math.max(oldAccel, oldRegen);
-        l.levelColour = m.containsKey(SettingsCodec.POWER_COLOUR_MODE) ? onGrid(m, SettingsCodec.POWER_COLOUR_MODE, 0, Theme.POWER_COLOUR_MODE_NAMES.length - 1, 1, 0) == 1 : old > 0;
+        l.levelColour = m.containsKey(SettingsCodec.POWER_COLOUR_MODE) ? onGrid(m, SettingsCodec.POWER_COLOUR_MODE, 0, Theme.POWER_COLOUR_MODE_NAMES.length - 1, 1, 1) == 1 : true;
         l.fullColour = onGrid(m, SettingsCodec.POWER_FULL_COLOUR, 0, Theme.POWER_COLOURS.length - 1, 1, oldAccel > 0 && !m.containsKey(SettingsCodec.POWER_FULL_COLOUR) ? oldAccel - 1 : Theme.POWER_FULL_COLOUR_DEFAULT);
         l.fullRegen = onGrid(m, SettingsCodec.POWER_FULL_REGEN, 0, Theme.POWER_COLOURS.length - 1, 1, oldRegen > 0 && !m.containsKey(SettingsCodec.POWER_FULL_REGEN) ? oldRegen - 1 : Theme.POWER_FULL_REGEN_DEFAULT);
         l.stand = SettingsCodec.bool(m, SettingsCodec.POWER_STAND, true);

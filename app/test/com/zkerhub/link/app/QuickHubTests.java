@@ -332,7 +332,8 @@ public final class QuickHubTests {
         // O3: Hide everything leaves the slot list, and so do the tab items; the first twelve keep their stored meaning, and Mark camera is also selectable
         eq(12, QuickItems.SLOT_ITEMS);
         for (int v = 0; v < QuickItems.Item.values().length; v++) {
-            boolean allowed = v < QuickItems.SLOT_ITEMS || v == QuickItems.Item.MARK_CAMERA.ordinal();
+            boolean allowed = v < QuickItems.SLOT_ITEMS || v == QuickItems.Item.MARK_CAMERA.ordinal()
+                    || v == QuickItems.Item.EDGE_WARNING.ordinal();
             eq(allowed, QuickItems.valid(v));
         }
         eq(0, QuickItems.fromSlots(new int[] {QuickItems.Item.HIDE.ordinal()}).length);
@@ -435,21 +436,22 @@ public final class QuickHubTests {
         eq("HUD bar: Off", QuickItems.face(QuickItems.Item.HUD_BAR, store, session));
         store.restore(hudBar.before);
         eq(true, SettingsCodec.bool(store.m, SettingsCodec.POWER_HUD, true));
-        // Row 15: the look steps through every look of the Power bar page and wraps; a damaged stored look is the first
+        // Row 15: the look steps through every look of the Power bar page and wraps; a damaged stored look is the default (Tape ladder)
         store = new Store();
         int looks = Theme.POWER_LOOK_NAMES.length;
+        int startLook = Theme.POWER_LOOK_LADDER;
         List<Integer> seen = new ArrayList<>();
         for (int i = 0; i < looks + 1; i++) {
             QuickItems.tap(QuickItems.Item.POWER_LOOK, 0, store, session);
             seen.add(PowerBar.look(store.m).hudLook);
         }
         for (int i = 0; i < looks; i++) {
-            eq((i + 1) % looks, seen.get(i));
+            eq((startLook + i + 1) % looks, seen.get(i));
         }
-        eq(1, seen.get(looks));
-        eq("Power bar look: " + Theme.POWER_LOOK_NAMES[1], QuickItems.face(QuickItems.Item.POWER_LOOK, store, session));
+        eq((startLook + 1) % looks, seen.get(looks));
+        eq("Power bar look: " + Theme.POWER_LOOK_NAMES[(startLook + 1) % looks], QuickItems.face(QuickItems.Item.POWER_LOOK, store, session));
         store.m.put(SettingsCodec.POWER_HUD_LOOK, 99);
-        eq("Power bar look: " + Theme.POWER_LOOK_NAMES[0], QuickItems.face(QuickItems.Item.POWER_LOOK, store, session));
+        eq("Power bar look: " + Theme.POWER_LOOK_NAMES[startLook], QuickItems.face(QuickItems.Item.POWER_LOOK, store, session));
         // Row 17: Minimize writes the mini keys and one Undo puts every one back; Restore is the mini bar's own write
         store = new Store();
         power = new Power(store);
@@ -1190,7 +1192,7 @@ public final class QuickHubTests {
             check(!src.contains("Frames") && !src.contains("postDelayed") && !src.contains("Handler") && !src.contains("Choreographer"), f + " runs nothing of its own");
         }
         String manifest = new String(Files.readAllBytes(probeDir.resolve("AndroidManifest.xml")), StandardCharsets.UTF_8);
-        eq(7, count(manifest, "<uses-permission"));
+        eq(9, count(manifest, "<uses-permission"));
         // The panel and its model only read and write this app's own settings and the session; no vehicle call, no camera, no network
         for (String f : new String[] {"QuickItems", "QuickModel", "QuickPanel", "QuickControl", "QuickTabs", "QuickRow", "QuickBox", "RailButtons", "SettingsLink"}) {
             String src = read(f);

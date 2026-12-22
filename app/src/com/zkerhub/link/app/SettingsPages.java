@@ -35,13 +35,15 @@ final class SettingsPages {
     static final int BLIND_SPOT = Theme.PAGE_BSM;
     /** The Speed cameras page: under Speed limit right after HUD (A6). */
     static final int CAMERAS = Theme.PAGE_CAMERAS;
+    /** The Offline maps manager page: under Speed limit right after Cameras. */
+    static final int MAPS = Theme.PAGE_MAPS;
 
     // Split from one string: a twenty-name array literal would put a size above 8 in a UI class, and those take numbers from Theme
     /** What the menu shows for each page. */
-    static final String[] NAMES = "Sources|Over-limit|Sign|Edge|Chime|HUD|Look|Screen|HUD|Turn signals|HUD|Layout|Rail|Quick button|About|Gear tones|Charging|Sprint|Blind spot|Cameras".split("\\|");
+    static final String[] NAMES = "Sources|Over-limit|Sign|Edge|Chime|HUD|Look|Screen|HUD|Turn signals|HUD|Layout|Rail|Quick button|About|Gear tones|Charging|Sprint|Blind spot|Cameras|Maps".split("\\|");
     /** What each page is stored and named under: its feature, a slash and its name (SS2). */
     static final String[] KEYS = ("Speed limit/Sources|Speed limit/Over-limit|Speed limit/Sign|Speed limit/Edge|Speed limit/Chime|Speed limit/HUD|"
-            + "Power bar/Look|Power bar/Screen|Power bar/HUD|Turn signals/Turn signals|Display/HUD|Display/Layout|Display/Rail|Display/Quick button|App/About|Gear tones/Gear tones|Charging/Charging|Sprint/Sprint|Blind spot/Blind spot|Speed limit/Cameras").split("\\|");
+            + "Power bar/Look|Power bar/Screen|Power bar/HUD|Turn signals/Turn signals|Display/HUD|Display/Layout|Display/Rail|Display/Quick button|App/About|Gear tones/Gear tones|Charging/Charging|Sprint/Sprint|Blind spot/Blind spot|Speed limit/Cameras|Speed limit/Maps").split("\\|");
 
     /** The name the one look page had before it was split; a stored open page with it opens Sign (S124c). */
     static final String OLD_LOOK_PAGE = "Visual warning";
@@ -73,7 +75,7 @@ final class SettingsPages {
      * home screen's cards are the way in. Split into two arrays so no array literal exceeds 8 elements (S55).
      */
     private static final Feature[] FIRST_FEATURES = {
-        new Feature("Speed limit", Icons.FEATURE_SIGN, new int[] {SOURCES, OVER, SIGN, EDGE, CHIME, SPEED_HUD, CAMERAS}),
+        new Feature("Speed limit", Icons.FEATURE_SIGN, new int[] {SOURCES, OVER, SIGN, EDGE, CHIME, SPEED_HUD, CAMERAS, MAPS}),
         new Feature("Power bar", Icons.FEATURE_HUD, new int[] {POWER_LOOK, POWER_SCREEN, POWER_HUD}),
         new Feature("Turn signals", Icons.FEATURE_HUD, new int[] {TURN}),
         new Feature("Blind spot", Icons.FEATURE_BSM, new int[] {BLIND_SPOT}),

@@ -78,6 +78,7 @@ Facts from these projects are credited in the rows that use them.
 | [jlunnn/CarPiano](https://github.com/jlunnn/CarPiano) | MIT | App Lab behaviour |
 | [lisindima/GeelyDiagnostics](https://github.com/lisindima/GeelyDiagnostics) | not shown | Decimal id family on other Geely cars |
 | [Evilk9088/Navi-Link](https://github.com/Evilk9088/Navi-Link), [AndyShaman/BYDMate](https://github.com/AndyShaman/BYDMate) | Navi-Link: not stated; BYDMate: PolyForm Noncommercial 1.0.0 | The Amap broadcast description |
+| [mrmees/open-android-auto](https://github.com/mrmees/open-android-auto) | not checked | What a phone sends a car over Android Auto |
 | [maxim-saplin/ynavi-zee](https://github.com/maxim-saplin/ynavi-zee) | not stated | Cluster and HUD projection via the Car App Library |
 
 ## Correcting or adding a finding

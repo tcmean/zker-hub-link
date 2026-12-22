@@ -307,7 +307,7 @@ public final class SprintNoticeTests {
 
     private static void q20() throws Exception {
         String manifest = new String(Files.readAllBytes(probeDir.resolve("AndroidManifest.xml")), StandardCharsets.UTF_8);
-        eq(7, manifest.split("<uses-permission ", -1).length - 1);
+        eq(9, manifest.split("<uses-permission ", -1).length - 1);
         for (String cls : new String[] {"SprintNotice", "SprintNoticeView", "SprintArm"}) {
             String c = pins().flat(cls);
             for (String bad : new String[] {"WebView", "http", "Uri.parse", "ACTION_VIEW", "java.net", "android.net", "Linkify", "autoLink", "startActivity", "Dialog"}) {

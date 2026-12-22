@@ -471,7 +471,7 @@ public final class PowerTapeTests {
         for (int id : LOOKS) {
             int[] box = PowerBar.meterBox(id, 300, 9999, 9999);
             Geo g = new Geo(id, box);
-            PowerBar.Look fixed = look(id, SettingsCodec.POWER_REGEN_COLOUR, 2);
+            PowerBar.Look fixed = look(id, SettingsCodec.POWER_COLOUR_MODE, 0, SettingsCodec.POWER_REGEN_COLOUR, 2);
             PowerBar.Look level = look(id, SettingsCodec.POWER_REGEN_COLOUR, 2, SettingsCodec.POWER_COLOUR_MODE, 1, SettingsCodec.POWER_FULL_COLOUR, 1, SettingsCodec.POWER_BRAKE, true);
             double lapV = Theme.POWER_M_END_LAP_LEN / g.perUnit();
             for (boolean accel : new boolean[] {true, false}) {

@@ -158,6 +158,13 @@ final class Theme {
     static final int PAGE_BSM;
     /** The Speed cameras page (under Speed limit, A6): numbered after the others. */
     static final int PAGE_CAMERAS;
+    static final int PAGE_MAPS;
+    static final long MAP_CONFIRM_MS;
+    static final long MAP_BYTES_PER_MB;
+    static final long MAP_BYTES_PER_KB;
+    static final int INSTALL_PACKAGES_API;
+    static final int INSTALL_APK_FLAGS;
+    static final int APK_READ_ONLY_MODE;
     /** The Blind spot home card id (above 8, so held in Theme). */
     static final int CARD_BSM;
     /** The names a stored open page had before the pages were grouped by feature, and the key each opens now (SS2): the two lists go with each other. */
@@ -570,6 +577,8 @@ final class Theme {
     /** The seven edge colours (S21): Red, Orange, Amber, Yellow, Magenta, Blue, White, by day and by night. */
     static final int[] EDGE_DAY;
     static final int[] EDGE_NIGHT;
+    static final long EDGE_POLICE_MS;
+    static final String EDGE_POLICE_NOTICE;
     /* the Visual page (B-4): saved looks, Preview, tiles */
     /** Most looks the user can save; Standard, Calm and Loud come on top of these (S64 Q14). */
     static final int LOOKS_MAX;
@@ -1377,8 +1386,9 @@ final class Theme {
     /** The centre-screen Vertical kind's own place before it is dragged (D31): the right side, centred down. */
     static final int POWER_FLOAT_VERT_X_DEFAULT;
     static final int POWER_FLOAT_VERT_Y_DEFAULT;
-    /** The HUD Vertical kind's default: across from the area's left like the bar, and down from its top (D31). */
+    /** The HUD Vertical kind's default: across from the area's left (Standard/Dynamic and Navigation) and up from its bottom (D31, CP49). */
     static final int POWER_HUD_VERT_DEFAULT_ACROSS;
+    static final int POWER_HUD_VERT_DEFAULT_ACROSS_NAV;
     static final int POWER_HUD_VERT_DEFAULT_DOWN;
     /** The Look ids whose place is the Vertical kind: the vertical bar gauge and the three tapes (D31). The vertical bar itself is {@link #POWER_SLOT_VERTICAL_BAR}. */
     static final int[] POWER_LOOK_VERTICAL_IDS;
@@ -3100,6 +3110,13 @@ final class Theme {
         PAGE_SPRINT = 17;
         PAGE_BSM = 18;
         PAGE_CAMERAS = 19;
+        PAGE_MAPS = 20;
+        MAP_CONFIRM_MS = 5000L;
+        MAP_BYTES_PER_MB = 1048576L;
+        MAP_BYTES_PER_KB = 1024L;
+        INSTALL_PACKAGES_API = 26;
+        INSTALL_APK_FLAGS = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
+        APK_READ_ONLY_MODE = android.os.ParcelFileDescriptor.MODE_READ_ONLY;
         CARD_BSM = 9;
         PAGE_OLD_NAMES = "Sources|Over-limit|Sign|Edge|Chime|Speed & GPS|Colours|Visual warning|HUD|Overlay|Quick button|Layout|Power bar|Turn signals|About|Speed limit/Gear tones".split("\\|");
         PAGE_OLD_KEYS = ("Speed limit/Sources|Speed limit/Over-limit|Speed limit/Sign|Speed limit/Edge|Speed limit/Chime|Speed limit/Sources|Speed limit/Sign|Speed limit/Sign|"
@@ -3459,8 +3476,10 @@ final class Theme {
         EDGE_WINDOW_FLAGS = 8 | 16 | 256 | 512;
         // Gravity.TOP | Gravity.LEFT
         EDGE_WINDOW_GRAVITY = 0x30 | 0x03;
-        EDGE_DAY = new int[] {0xFFD4242A, 0xFFE8710A, 0xFFE0A100, 0xFFD9C200, 0xFFC21FA8, 0xFF2F6BFF, 0xFFF4F5F7};
-        EDGE_NIGHT = new int[] {0xFFE5484D, 0xFFF08A2E, 0xFFEFB62A, 0xFFE8D530, 0xFFD94BC0, 0xFF5A8CFF, 0xFFE9EDF2};
+        EDGE_DAY = new int[] {0xFFD4242A, 0xFFE8710A, 0xFFE0A100, 0xFFD9C200, 0xFF1EA849, 0xFF2F6BFF, 0xFF4B38D8, 0xFF8B3DFF, 0xFFC21FA8, 0xFFF4F5F7, 0xFF1E4EFF};
+        EDGE_NIGHT = new int[] {0xFFE5484D, 0xFFF08A2E, 0xFFEFB62A, 0xFFE8D530, 0xFF34D066, 0xFF5A8CFF, 0xFF7060F0, 0xFFA66BFF, 0xFFD94BC0, 0xFFE9EDF2, 0xFF4270FF};
+        EDGE_POLICE_MS = 220L;
+        EDGE_POLICE_NOTICE = "Safety notice: Flashing blue and red mimics emergency vehicles and may be distracting or restricted in some regions. Use with caution.";
         LOOKS_MAX = 5;
         PREVIEW_LEN_MIN_S = 5;
         PREVIEW_LEN_MAX_S = 30;
@@ -3870,8 +3889,9 @@ final class Theme {
         POWER_FLOAT_METER_Y_DEFAULT = 5000;
         POWER_FLOAT_VERT_X_DEFAULT = 9000;
         POWER_FLOAT_VERT_Y_DEFAULT = 5000;
-        POWER_HUD_VERT_DEFAULT_ACROSS = 380;
-        POWER_HUD_VERT_DEFAULT_DOWN = 0;
+        POWER_HUD_VERT_DEFAULT_ACROSS = 465;
+        POWER_HUD_VERT_DEFAULT_ACROSS_NAV = 280;
+        POWER_HUD_VERT_DEFAULT_DOWN = 85;
         POWER_SLOT_VERTICAL_BAR = 28;
         POWER_CONTROLS_HIDE_MS = 4000;
         POWER_STRIP_BTN_W_DP = 88;

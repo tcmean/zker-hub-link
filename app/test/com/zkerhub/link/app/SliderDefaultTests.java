@@ -451,8 +451,13 @@ public final class SliderDefaultTests {
                         w = new int[] {164, 190};
                     }
                     String got = t[i].homeText(true) + ", " + t[i].homeText(false);
-                    // CP49: the Up/down readout counts from the bottom of the span; CP50's numbers were counted from the top
-                    eq(w[0] + " px, " + (t[i].span()[3] - w[1]) + " px", got);
+                    if (i == 3) {
+                        // Default HUD power look is Tape ladder: Standard/Dynamic 465 px / 85 px from bottom, Navigation 280 px / 85 px from bottom
+                        eq((k == 2 ? 280 : 465) + " px, 85 px", got);
+                    } else {
+                        // CP49: the Up/down readout counts from the bottom of the span; CP50's numbers were counted from the top
+                        eq(w[0] + " px, " + (t[i].span()[3] - w[1]) + " px", got);
+                    }
                 }
             }
         }

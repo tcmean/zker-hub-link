@@ -218,7 +218,7 @@ final class ChargeShow {
         v.battery = ChargeFace.battery(false, false, s.late, s.startPct, s.endPct, limit, estPct, Theme.CHARGE_NO_LEFT, 0);
         v.energyKwh = charger && !s.late ? s.chargerKwh : s.carKwh;
         v.peakKw = peak;
-        v.tiles = ChargeFace.doneTiles(v.energyKwh, peak, s.durationMs, v.split.pct);
+        v.tiles = ChargeFace.doneTiles(v.energyKwh, charger && !s.late, peak, s.durationMs, v.split.pct);
         v.rowsTitle = "Session summary";
         v.rows = ChargeFace.summary(s.chargerKwh, s.carKwh, avg);
         v.lateLine = s.late ? "Already charging when the app opened. Counted from " + clockTime(s.start, zone) + "." : "";

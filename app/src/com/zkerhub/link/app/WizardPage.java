@@ -847,6 +847,12 @@ final class WizardPage {
                 return look(hud).edge;
             }
         });
+        gated(c, widgets.note(Theme.EDGE_POLICE_NOTICE), new Cond() {
+            @Override
+            public boolean on() {
+                return look(hud).edge;
+            }
+        });
     }
 
     private void hudRows(LinearLayout c) {

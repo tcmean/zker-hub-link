@@ -184,13 +184,13 @@ public final class UiSizeTests {
 
     static void pitch() {
         // designer-20 "Candidates": pitch 849 / 697 at the emulator bars
-        // the longest menu is seven items with Cameras under Speed limit (A6)
-        int[][] want = {{58, 58}, {64, 60}, {64, 60}, {74, 56}, {73, 62}};
+        // the longest menu is eight items with Cameras and Maps under Speed limit
+        int[][] want = {{58, 54}, {64, 53}, {64, 52}, {68, 55}, {64, 62}};
         for (int s : ALL) {
             eq(want[s][0], UiSize.pitchDp(bodyDp(849, s), s));
             eq(want[s][1], UiSize.pitchDp(bodyDp(697, s), s));
         }
-        eq(7, UiSize.navRefRows());
+        eq(8, UiSize.navRefRows());
         eq(73, UiSize.navPinDp(MPLUS));
         eq(646, bodyDp(849, MPLUS));
         eq(494, bodyDp(697, MPLUS));

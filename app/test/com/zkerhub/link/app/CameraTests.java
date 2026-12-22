@@ -855,7 +855,9 @@ public final class CameraTests {
 
         // Quick button dropdown slotOptions & pick (with clean swap when picking an item already in another slot)
         int[] opts = QuickItems.slotOptions();
-        check(opts.length == QuickItems.SLOT_ITEMS + 2 && opts[0] == -1 && opts[opts.length - 1] == markOrd, "slotOptions lists Empty, 12 Sign items, and Mark camera");
+        int edgeOrd = QuickItems.Item.EDGE_WARNING.ordinal();
+        check(opts.length == QuickItems.SLOT_ITEMS + 3 && opts[0] == -1 && opts[opts.length - 2] == markOrd && opts[opts.length - 1] == edgeOrd,
+                "slotOptions lists Empty, 12 Sign items, Mark camera, and Edge warning");
         int[] pickSlots = {0, 1, 2, 3, 4, 5, 6, 7};
         QuickItems.pick(pickSlots, 0, markOrd);
         check(pickSlots[0] == markOrd, "pick assigns Mark camera directly");

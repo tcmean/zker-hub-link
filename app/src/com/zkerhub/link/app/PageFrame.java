@@ -255,7 +255,7 @@ final class PageFrame {
         if (page == SettingsPages.SPEED_HUD) {
             return HUD;
         }
-        if (page == SettingsPages.LAYOUT || page == SettingsPages.CAMERAS) {
+        if (page == SettingsPages.LAYOUT || page == SettingsPages.CAMERAS || page == SettingsPages.MAPS) {
             return FULL;
         }
         return hasPreview(page) ? PREVIEW : PLAIN;

@@ -807,7 +807,7 @@ public final class PowerControlsTests {
         check(!flat(code("DriveService")).contains("powerWindow.obstacle"), "no obstacle for the thin bar");
         // No new permission: the manifest is unchanged by this work
         String manifest = new String(Files.readAllBytes(probeDir.resolve("AndroidManifest.xml")), StandardCharsets.UTF_8);
-        eq(7, count(manifest, "<uses-permission"));
+        eq(9, count(manifest, "<uses-permission"));
     }
 
     /* ------------------------------------------------------------------ the plate's ink and outline (power-bar D13a) */

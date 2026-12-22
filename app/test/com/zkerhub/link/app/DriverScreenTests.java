@@ -281,7 +281,7 @@ public final class DriverScreenTests {
             String entries = list.replaceAll("(?m)^#.*$", "");
             check(!entries.contains("Display#getMode") && !entries.contains("createVirtualDisplay") && !entries.contains("Presentation"), "nothing else of the display");
             String manifest = new String(java.nio.file.Files.readAllBytes(probe.resolve("AndroidManifest.xml")), java.nio.charset.StandardCharsets.UTF_8);
-            check(SourcePins.count(manifest, "<uses-permission") == 7, "seven permissions");
+            check(SourcePins.count(manifest, "<uses-permission") == 9, "nine permissions");
         });
         if (!failures.isEmpty()) {
             throw new AssertionError(failures.size() + " of " + (passed + failures.size()) + " driver screen cases failed: " + failures);

@@ -1,3 +1,19 @@
+## 1.1.0
+New
+- Downloadable offline regional maps (Speed limit > Maps): Singapore, Peninsular Malaysia, East Malaysia (Sabah & Sarawak), and Australia (VIC, NSW/ACT, QLD, WA) hosted on tcmean/zker-hub-link-maps, with SG + Peninsular MY kept bundled as offline fallback, automatic GPS region switching (2.5 km border hysteresis), SHA-256 verification, and a Developer-mode GPS auto-switch toggle.
+- Map editor: added an anchored drop-down region selector to switch between installed maps on the fly and a Maps shortcut button in the top bar.
+- In-app GitHub release updater (App > About): checks tcmean/zker-hub-link releases, aggregates release notes, downloads and SHA-256-verifies APKs via a read-only ApkFileProvider, and launches Android's installer.
+- Speed limit > HUD: added a Sign face choice (Black / White) to draw a white background with black text inside the HUD speed limit ring (keeping the number solid black on the red inverted disc so it never flashes white-on-white).
+- Speed limit > Edge: added all 7 rainbow colours (Red, Orange, Yellow, Green, Blue, Indigo, Violet, plus Amber, Magenta, White) and a Police alternating red/blue flashing mode with a safety notice always shown under Edge colour.
+- Quick settings: added an Edge warning On/Off switch selectable in App > Quick button slots to toggle the speed limit edge visual warning without changing other edge settings.
+- About (Developer mode): added an app storage & cache breakdown (total, Maps, Charging, Other files, Settings, Cache).
+Fixed
+- Speed cameras: visual alerts on both the centre screen and HUD now smoothly fade in when appearing and fade out when clearing across all 7 looks.
+- Map editor: fixed a crash when switching between regional maps, stopped out-of-region GPS from panning the map away from the viewed region, added a 6-second auto-hide timer to the Undo bar after deleting speed limit edits, and made the speed camera edits list refresh immediately when marking a camera while open.
+- Map geometry: replaced the dense grid with a sparse sorted spatial index so large regions (such as WA and QLD) load cleanly within standard Android heap limits.
+- Charging: preserved up to 3 non-zero decimal places for typed Charger kWh, calculated Efficiency on short top-up charges too, changed the purple battery bar's charging-limit marker to a dashed line, and merged each saved charging provider name and its borderless × remove button into a single compact chip.
+- UI & credits: fixed button spacing on Speed limit > Maps, moved Check for updates to the right side of the App updates card, and updated NOTICE / About > Credits with Geofabrik, regional map packs, mrmees/open-android-auto, and Michael Wilson (ZEEKR 7X Australia Facebook group).
+
 ## 1.0.0
 Fixed
 - Car readings (and all other screens): no longer shrink on a car day/night switch when App Lab resets display density.
@@ -27,6 +43,7 @@ Changed
 - Power bar preview animation: continuous rise, deceleration dip, and re-acceleration to 100% without pausing at 30%.
 - Speed limit number roll: slowed down (~36%) so limit changes are easier to spot on the HUD.
 - Speed cameras: added a tip on Quick actions that double-tapping the speed limit sign marks a camera right away.
+- Out-of-the-box defaults: enabled Speed limit sign (Screen & HUD), Visual warning, Speed cameras, Chime, Blind spot HUD, Turn signal HUD, and Power bar (Screen & HUD); Gear tones stays off; Power bar defaults to Bar on screen, Tape ladder on HUD (465, 85 px in Standard/Dynamic and 280, 85 px in Navigation), and Changes with level colour mode.
 
 ## 0.21.8
 Changed

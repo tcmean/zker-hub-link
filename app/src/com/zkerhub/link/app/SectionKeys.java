@@ -23,7 +23,7 @@ final class SectionKeys {
         {SettingsCodec.CHIME_ON, SettingsCodec.CHIME_SOUND, SettingsCodec.CHIME_REPEAT, SettingsCodec.CHIME_LENGTH, SettingsCodec.CHIME_GAP,
             SettingsCodec.VOLUME, SettingsCodec.CHIME_CHANNEL, SettingsCodec.RISING, SettingsCodec.RISING_START, SettingsCodec.RISING_MAX,
             SettingsCodec.RISING_AT, SettingsCodec.FADE},
-        {SettingsCodec.HUD_ON, SettingsCodec.HUD_SIZE, SettingsCodec.SIGN_OP_HUD,
+        {SettingsCodec.HUD_ON, SettingsCodec.HUD_SIZE, SettingsCodec.SIGN_OP_HUD, SettingsCodec.HUD_SIGN_WHITE,
             SettingsCodec.SIGN_NOLIMIT_HUD, SettingsCodec.SIGN_FADE_NOT_HUD, SettingsCodec.SIGN_FADE_NOT_PCT_HUD, SettingsCodec.SIGN_FADE_NOT_S_HUD,
             SettingsCodec.SIGN_FADE_SAME_HUD, SettingsCodec.SIGN_FADE_SAME_PCT_HUD, SettingsCodec.SIGN_FADE_SAME_S_HUD},
         // Power bar: Look, Screen, HUD
@@ -65,6 +65,8 @@ final class SectionKeys {
             SettingsCodec.HUD_BSM_REACH, SettingsCodec.HUD_BSM_LENGTH, SettingsCodec.HUD_BSM_OPACITY, SettingsCodec.HUD_BSM_PULSE_MS, SettingsCodec.HUD_BSM_BLINK_MS},
         // Speed cameras (A6, under Speed limit): switch, types, distance, margin, direction, HUD and chime options (never wipes user marks or mutes)
         SettingsCodec.CAM_KEYS,
+        // Offline maps (under Speed limit): downloaded packs and bundled-map toggle are managed on the page, never wiped by Reset
+        {},
     };
 
     /** The look fields each look page shows, by the names {@link Looks#resetFields} reads; no field is on two pages. */

@@ -999,7 +999,7 @@ public final class SprintHudTests {
 
     private static void h24() throws Exception {
         String manifest = new String(Files.readAllBytes(probeDir.resolve("AndroidManifest.xml")), StandardCharsets.UTF_8);
-        eq(7, manifest.split("<uses-permission ", -1).length - 1);
+        eq(9, manifest.split("<uses-permission ", -1).length - 1);
         eq(8 | 16 | 256 | 512, Theme.HUD_WINDOW_FLAGS);
         for (String name : new String[] {"SprintHud", "HudSprint", "SweepDraw"}) {
             String c = pins().flat(name);

@@ -18,6 +18,7 @@ public final class AboutCreditsTests {
         "https://github.com/dts88/zeekr-shortcut-car", "https://github.com/maxim-saplin/zee-power-toys",
         "https://github.com/Dantenothing/openavm-recorder", "https://github.com/kitnipanz/7xdash-companion",
         "https://github.com/iheeleme/ZeePlay",
+        "https://download.geofabrik.de/", "Michael Wilson (ZEEKR 7X Australia Facebook group)",
     };
 
     private AboutCreditsTests() {

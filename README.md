@@ -49,13 +49,13 @@ VIN, plate, location and account details first. Security problems go through pri
 | :---: | :---: |
 | ![Power Bar & Sprint Timer](docs/images/04-power-sprint.png) | ![Charging, Quick Button & Gear Tones](docs/images/05-charging-quick-gear.png) |
 
-### Speed limit sign
-- Road speed limits for Singapore and Malaysia from a bundled OpenStreetMap database, plus an offline map background and school
-  zone data. It needs no network.
-- A floating sign on the centre screen that can be dragged anywhere, tucked away to a screen edge, and shown in three looks
-  (flag, ring or plate). Limit changes roll smoothly from one number to the next.
+### Speed limit sign & offline regional maps
+- Road speed limits for Singapore and Peninsular Malaysia from a bundled OpenStreetMap database, plus an offline map background and school zone data — works fully offline out of the box.
+- Downloadable offline regional packs (**Speed limit → Maps**) for Singapore, Peninsular Malaysia, East Malaysia (Sabah, Sarawak & Labuan), and Australia (VIC, NSW/ACT, QLD, WA), hosted on [tcmean/zker-hub-link-maps](https://github.com/tcmean/zker-hub-link-maps), with automatic GPS region switching (2.5 km border hysteresis) and a region picker in the Map Editor.
+- A floating sign on the centre screen that can be dragged anywhere, tucked away to a screen edge, and shown in three looks (flag, ring or plate). Limit changes roll smoothly from one number to the next.
 - Over-limit warnings with their own chime and visual looks, and a separate sign on the HUD.
 - A map editor to correct a road's limit, with a list of all your edits.
+- In-app GitHub release updater (**App → About → Check for updates**) that downloads and SHA-256-verifies release APKs before handing them to Android's package installer.
 
 ### Speed camera alerts
 - A bundled list of Singapore fixed, red-light and mobile camera sites and OpenStreetMap cameras in Peninsular Malaysia, plus cameras you mark yourself (double-tap the sign or use
@@ -117,9 +117,11 @@ These are plans, not promises.
 
 Every build runs safety checks (`ClassGate`, `ReflectGate` and the plain-JVM tests) before it produces an APK. They enforce:
 
-1. **Exactly seven Android permissions**, with no `INTERNET`, `WRITE_SETTINGS` or notification listener access:
+1. **Exactly nine Android permissions**, with no `WRITE_SETTINGS` or notification listener access:
    `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`, `ACCESS_NETWORK_STATE`, `CAMERA` (availability only, the camera is never
-   opened), `FOREGROUND_SERVICE`, `QUERY_ALL_PACKAGES` and `SYSTEM_ALERT_WINDOW`.
+   opened), `FOREGROUND_SERVICE`, `INTERNET` (restricted by `ClassGate` to `GitHubClient` for user-initiated map pack and APK
+   downloads from GitHub HTTPS hosts only; the car readings probe remains 100% offline), `QUERY_ALL_PACKAGES`,
+   `REQUEST_INSTALL_PACKAGES` (for installing SHA-256-verified app updates via Android's installer) and `SYSTEM_ALERT_WINDOW`.
 2. **`ReflectGate`**: every reflection call into ECARX or `android.car` goes through an allow list of read-only getters and event
    callbacks. Any setter or request method is refused.
 3. **`ClassGate`**: every compiled class is checked against the allow lists in `app/test/`, so no unintended Android API is used.
@@ -161,6 +163,9 @@ The release APK and `build-info.json` (version, commit hash, dirty flag, size, S
 
 Node tests for the tools: `node --test tools/**/*.test.mjs`.
 
+### Offline map packs (`tcmean/zker-hub-link-maps`)
+SG + Peninsular MY stay bundled in `app/res/raw/`. Additional/updated regional packs are built with [tools/maps/README.md](tools/maps/README.md) and hosted on [tcmean/zker-hub-link-maps](https://github.com/tcmean/zker-hub-link-maps) (`maps-v1` release). If you fork this repository and want to host your own map packs or app releases, update `MANIFEST_URL` and `RELEASES_URL` in `app/src/com/zkerhub/link/app/GitHubClient.java`.
+
 ### Local APK download server
 ```bash
 node tools/apk-share/serve.cjs --minutes 60
@@ -195,7 +200,8 @@ Full text and licences are in [NOTICE](NOTICE) and on the app's About page.
 - **Code:** QR Code generator library by Project Nayuki, MIT, https://github.com/nayuki/QR-Code-generator
 - **Font:** Titillium Web Bold (digits), SIL Open Font License 1.1
 - **Map data:** (c) OpenStreetMap contributors, Open Database Licence, https://www.openstreetmap.org/copyright
-  (`limits.bin`, `mapbg.bin`, OSM speed-camera nodes in `sg_cameras.bin`, now Singapore and Peninsular Malaysia)
+  (bundled `limits.bin`, `mapbg.bin`, OSM speed-camera nodes in `sg_cameras.bin` for Singapore and Peninsular Malaysia, plus downloadable regional packs for Singapore, Malaysia and Australia built from Geofabrik extracts at https://download.geofabrik.de/)
+- **Map pipeline contribution:** Michael Wilson (ZEEKR 7X Australia Facebook group) — Australian map preparation pipeline using Geofabrik extracts and `osmium-tool`.
 - **Singapore data**, Singapore Open Data Licence v1.0, https://data.gov.sg/open-data-licence: Location of Speed Cameras in
   Singapore and Singapore Police Force Mobile Speed Cameras (Singapore Police Force); LTA School Zone (Land Transport Authority)
 - **Facts only, no code copied** (signal ids, value codes, layouts learned from their published findings):

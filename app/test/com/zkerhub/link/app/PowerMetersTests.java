@@ -178,8 +178,8 @@ public final class PowerMetersTests {
         for (int id = 2; id <= 6; id++) {
             eq(PowerBar.KIND_EDGE, Theme.POWER_LOOK_KINDS[id]);
         }
-        eq(PowerBar.LOOK_BAR, look(Theme.POWER_LOOK_NAMES.length).hudLook);
-        check(look(Theme.POWER_LOOK_NAMES.length).hudLook == PowerBar.LOOK_BAR && !look(Theme.POWER_LOOK_NAMES.length).hudMeter(), "an unknown Look is the bar");
+        eq(Theme.POWER_LOOK_LADDER, look(Theme.POWER_LOOK_NAMES.length).hudLook);
+        check(look(Theme.POWER_LOOK_NAMES.length).hudLook == Theme.POWER_LOOK_LADDER && look(Theme.POWER_LOOK_NAMES.length).hudMeter(), "an unknown Look falls back to default Tape ladder");
         eq("Aviation tape", Theme.POWER_LOOK_NAMES[Theme.POWER_LOOK_TAPE]);
     }
 
@@ -269,7 +269,7 @@ public final class PowerMetersTests {
 
     static void values() {
         for (int id = FIRST; id <= LAST; id++) {
-            PowerBar.Look l = look(id, SettingsCodec.POWER_ACCEL_COLOUR, 2, SettingsCodec.POWER_REGEN_COLOUR, 3);
+            PowerBar.Look l = look(id, SettingsCodec.POWER_COLOUR_MODE, 0, SettingsCodec.POWER_ACCEL_COLOUR, 2, SettingsCodec.POWER_REGEN_COLOUR, 3);
             int ac = Theme.POWER_COLOURS[2];
             int rc = Theme.POWER_COLOURS[3];
             List<PowerMeter.Op> rest = plan(l, 480, 336, true, 0, 0, 1, 0);
@@ -431,13 +431,13 @@ public final class PowerMetersTests {
         int ac = Theme.POWER_COLOURS[0];
         int rc = Theme.POWER_COLOURS[2];
         int full = Theme.POWER_COLOURS[1];
-        eq(false, look(FIRST).levelColour);
+        eq(true, look(FIRST).levelColour);
         eq(Theme.POWER_COLOURS[Theme.POWER_FULL_COLOUR_DEFAULT], Theme.POWER_COLOURS[look(FIRST).fullColour]);
         for (int id = PowerBar.LOOK_SWEEP; id <= LAST; id++) {
             if (id >= 2 && id < FIRST) {
                 continue;
             }
-            PowerBar.Look off = look(id, SettingsCodec.POWER_REGEN_COLOUR, 2);
+            PowerBar.Look off = look(id, SettingsCodec.POWER_COLOUR_MODE, 0, SettingsCodec.POWER_REGEN_COLOUR, 2);
             PowerBar.Look on = look(id, SettingsCodec.POWER_REGEN_COLOUR, 2, SettingsCodec.POWER_COLOUR_MODE, 1, SettingsCodec.POWER_FULL_COLOUR, 1, SettingsCodec.POWER_BRAKE, true);
             if (PowerColour.zone(on) >= 0) {
                 for (double[] s : SHARES) {
@@ -473,7 +473,7 @@ public final class PowerMetersTests {
             check(lightNearest > nearest, "a light share is as near the colour at full as a full one in look " + id);
         }
         // the colour at full does nothing while Fixed
-        check(samePlan(plan(look(PowerBar.LOOK_DIAL), 480, 336, true, 0.7, 0.3, 1, 0), plan(look(PowerBar.LOOK_DIAL, SettingsCodec.POWER_FULL_COLOUR, 4), 480, 336, true, 0.7, 0.3, 1, 0)), "the colour at full changed a Fixed plan");
+        check(samePlan(plan(look(PowerBar.LOOK_DIAL, SettingsCodec.POWER_COLOUR_MODE, 0), 480, 336, true, 0.7, 0.3, 1, 0), plan(look(PowerBar.LOOK_DIAL, SettingsCodec.POWER_COLOUR_MODE, 0, SettingsCodec.POWER_FULL_COLOUR, 4), 480, 336, true, 0.7, 0.3, 1, 0)), "the colour at full changed a Fixed plan");
     }
 
     /* ------------------------------------------------------------------ tokens */
@@ -487,7 +487,7 @@ public final class PowerMetersTests {
         day.removeAll(Arrays.asList(rgb(Theme.POWER_METER_INK[1]), rgb(Theme.POWER_METER_MUTED[1]), rgb(Theme.POWER_METER_RED[1]), rgb(Theme.POWER_METER_BG[1])));
         check(day.size() == 4, "the day tokens differ from the night ones");
         for (int id = FIRST; id <= LAST; id++) {
-            PowerBar.Look plain = look(id, SettingsCodec.POWER_ACCEL_COLOUR, 2, SettingsCodec.POWER_REGEN_COLOUR, 3);
+            PowerBar.Look plain = look(id, SettingsCodec.POWER_COLOUR_MODE, 0, SettingsCodec.POWER_ACCEL_COLOUR, 2, SettingsCodec.POWER_REGEN_COLOUR, 3);
             PowerBar.Look shaded = look(id, SettingsCodec.POWER_ACCEL_COLOUR, 2, SettingsCodec.POWER_REGEN_COLOUR, 3, SettingsCodec.POWER_END_ACCEL, 4, SettingsCodec.POWER_END_REGEN, 5,
                     SettingsCodec.POWER_RISE_GLOW, true);
             Set<Integer> allowed = new HashSet<>();
@@ -744,7 +744,7 @@ public final class PowerMetersTests {
         PowerBar.Look d = PowerBar.look(new HashMap<String, Object>());
         eq(false, d.riseGlow);
         eq(Theme.POWER_RISE_STR_DEFAULT, d.riseStr);
-        eq(false, d.levelColour);
+        eq(true, d.levelColour);
         eq(Theme.POWER_FULL_COLOUR_DEFAULT, d.fullColour);
         eq(true, d.stand);
         eq(PowerBar.CUT_TB, d.cut);
@@ -752,18 +752,18 @@ public final class PowerMetersTests {
         eq(Theme.POWER_RISE_STR_DEFAULT, PowerBar.look(stored(SettingsCodec.POWER_RISE_STR, 15)).riseStr);
         eq(Theme.POWER_RISE_STR_DEFAULT, PowerBar.look(stored(SettingsCodec.POWER_RISE_STR, 500)).riseStr);
         eq(Theme.POWER_RISE_STR_MAX, PowerBar.look(stored(SettingsCodec.POWER_RISE_STR, Theme.POWER_RISE_STR_MAX)).riseStr);
-        // an old End colour is read once (D12): damaged is off; on is Changes with level to that colour
-        eq(false, PowerBar.look(stored(SettingsCodec.POWER_END_ACCEL, 99)).levelColour);
+        // an old End colour is read once (D12): damaged falls back to default (Changes with level); on is Changes with level to that colour
+        eq(true, PowerBar.look(stored(SettingsCodec.POWER_END_ACCEL, 99)).levelColour);
         eq(true, PowerBar.look(stored(SettingsCodec.POWER_END_ACCEL, Theme.POWER_COLOURS.length)).levelColour);
         eq(Theme.POWER_COLOURS.length - 1, PowerBar.look(stored(SettingsCodec.POWER_END_ACCEL, Theme.POWER_COLOURS.length)).fullColour);
-        eq(false, PowerBar.look(stored(SettingsCodec.POWER_END_REGEN, "x")).levelColour);
+        eq(true, PowerBar.look(stored(SettingsCodec.POWER_END_REGEN, "x")).levelColour);
         eq(PowerBar.CUT_TB, PowerBar.look(stored(SettingsCodec.POWER_METER_CUT, 5)).cut);
         eq(PowerBar.CUT_LR, PowerBar.look(stored(SettingsCodec.POWER_METER_CUT, 1)).cut);
         eq(true, PowerBar.look(stored(SettingsCodec.POWER_RISE_GLOW, true)).riseGlow);
         eq(Arrays.asList("Fixed", "Changes with level"), Arrays.asList(Theme.POWER_COLOUR_MODE_NAMES));
         // every key reaches sameAs and the draw's redraw
         PowerBar.Look base = PowerBar.look(new HashMap<String, Object>());
-        Object[][] changes = {{SettingsCodec.POWER_RISE_GLOW, true}, {SettingsCodec.POWER_RISE_STR, 50}, {SettingsCodec.POWER_END_ACCEL, 3}, {SettingsCodec.POWER_END_REGEN, 2}, {SettingsCodec.POWER_METER_CUT, 1}};
+        Object[][] changes = {{SettingsCodec.POWER_RISE_GLOW, true}, {SettingsCodec.POWER_RISE_STR, 50}, {SettingsCodec.POWER_END_ACCEL, 3}, {SettingsCodec.POWER_END_REGEN, 3}, {SettingsCodec.POWER_METER_CUT, 1}};
         String draw = flat(code("PowerBarDraw"));
         for (Object[] c : changes) {
             PowerBar.Look other = PowerBar.look(stored(c));
@@ -1033,7 +1033,7 @@ public final class PowerMetersTests {
         for (int id = 2; id <= 6; id++) {
             for (int show : new int[] {PowerBar.SHOW_ACCEL, PowerBar.SHOW_REGEN}) {
                 for (double share : new double[] {0.3, 0.5, 1}) {
-                    PowerBar.Look l = look(id, SettingsCodec.POWER_SHOW, show, SettingsCodec.POWER_ACCEL_COLOUR, 0, SettingsCodec.POWER_REGEN_COLOUR, 1, SettingsCodec.POWER_TRACK, 0);
+                    PowerBar.Look l = look(id, SettingsCodec.POWER_COLOUR_MODE, 0, SettingsCodec.POWER_SHOW, show, SettingsCodec.POWER_ACCEL_COLOUR, 0, SettingsCodec.POWER_REGEN_COLOUR, 1, SettingsCodec.POWER_TRACK, 0);
                     EdgeRec rec = new EdgeRec();
                     // the shown side at the share and the other at full: only the shown side may be drawn
                     PowerEdge.draw(rec, l, area, new int[0][], new int[2], show == PowerBar.SHOW_ACCEL ? share : 1, show == PowerBar.SHOW_REGEN ? share : 1);
@@ -1060,7 +1060,7 @@ public final class PowerMetersTests {
                 }
             }
             // Both is what it was: two sides from the centre
-            PowerBar.Look both = look(id, SettingsCodec.POWER_ACCEL_COLOUR, 0, SettingsCodec.POWER_REGEN_COLOUR, 1, SettingsCodec.POWER_TRACK, 0);
+            PowerBar.Look both = look(id, SettingsCodec.POWER_COLOUR_MODE, 0, SettingsCodec.POWER_ACCEL_COLOUR, 0, SettingsCodec.POWER_REGEN_COLOUR, 1, SettingsCodec.POWER_TRACK, 0);
             EdgeRec rec = new EdgeRec();
             PowerEdge.draw(rec, both, area, new int[0][], new int[2], 0.5, 0.5);
             check(rec.extent(ac) != null && (id == PowerBar.LOOK_EDGE_BRIGHT || rec.extent(rc) != null), "Both draws both sides in look " + id);
@@ -1105,8 +1105,8 @@ public final class PowerMetersTests {
             if (id >= 2 && id < FIRST) {
                 continue;
             }
-            PowerBar.Look accel = look(id, SettingsCodec.POWER_SHOW, 1, SettingsCodec.POWER_ACCEL_COLOUR, 0, SettingsCodec.POWER_REGEN_COLOUR, 1);
-            PowerBar.Look regen = look(id, SettingsCodec.POWER_SHOW, 2, SettingsCodec.POWER_ACCEL_COLOUR, 0, SettingsCodec.POWER_REGEN_COLOUR, 1);
+            PowerBar.Look accel = look(id, SettingsCodec.POWER_COLOUR_MODE, 0, SettingsCodec.POWER_SHOW, 1, SettingsCodec.POWER_ACCEL_COLOUR, 0, SettingsCodec.POWER_REGEN_COLOUR, 1);
+            PowerBar.Look regen = look(id, SettingsCodec.POWER_COLOUR_MODE, 0, SettingsCodec.POWER_SHOW, 2, SettingsCodec.POWER_ACCEL_COLOUR, 0, SettingsCodec.POWER_REGEN_COLOUR, 1);
             boolean soft = id == Theme.POWER_LOOK_GLOWRING || id == Theme.POWER_LOOK_BLADE || id == Theme.POWER_LOOK_CHEVRON;
             for (int want : new int[] {Theme.POWER_METER_HUD_MIN, 240, Theme.POWER_METER_SIZE_MAX}) {
                 int[] box = PowerBar.meterBox(id, want, Integer.MAX_VALUE, Integer.MAX_VALUE);
@@ -1140,7 +1140,7 @@ public final class PowerMetersTests {
                     near(geo[2], back.b, 1e-3);
                     near((geo[3] - geo[2]) * 0.5, back.c, 1e-3);
                     // both sides is from the middle, as it was
-                    PowerMeter.Op mid = opaqueArc(PowerMeter.plan(look(id, SettingsCodec.POWER_ACCEL_COLOUR, 0), box[0], box[1], true, 0.5, 0, 0, 1f, 0), ac);
+                    PowerMeter.Op mid = opaqueArc(PowerMeter.plan(look(id, SettingsCodec.POWER_COLOUR_MODE, 0, SettingsCodec.POWER_ACCEL_COLOUR, 0), box[0], box[1], true, 0.5, 0, 0, 1f, 0), ac);
                     near((geo[2] + geo[3]) / 2, mid.b, 1e-3);
                 }
                 if (id == PowerBar.LOOK_SWEEP) {
@@ -1167,7 +1167,7 @@ public final class PowerMetersTests {
             float oy = (box[1] - board[1] * s) / 2;
             float[] g = ruler ? Theme.POWER_M_RULER : Theme.POWER_M_VERTICAL;
             for (int show : new int[] {1, 2}) {
-                PowerBar.Look l = look(id, SettingsCodec.POWER_SHOW, show, SettingsCodec.POWER_ACCEL_COLOUR, 0, SettingsCodec.POWER_REGEN_COLOUR, 1);
+                PowerBar.Look l = look(id, SettingsCodec.POWER_COLOUR_MODE, 0, SettingsCodec.POWER_SHOW, show, SettingsCodec.POWER_ACCEL_COLOUR, 0, SettingsCodec.POWER_REGEN_COLOUR, 1);
                 int colour = show == 1 ? ac : rc;
                 List<PowerMeter.Op> plan = PowerMeter.plan(l, box[0], box[1], true, show == 1 ? 0.5 : 0, show == 2 ? 0.5 : 0, 0, 1f, 0);
                 PowerMeter.Op fill = null;
@@ -1232,7 +1232,7 @@ public final class PowerMetersTests {
         int ac = Theme.POWER_COLOURS[0];
         for (int id : new int[] {Theme.POWER_LOOK_BLADE, Theme.POWER_LOOK_VERTICAL, Theme.POWER_LOOK_RULER, Theme.POWER_LOOK_DIGITAL}) {
             for (int show : new int[] {0, 1}) {
-                PowerBar.Look plain = look(id, SettingsCodec.POWER_SHOW, show, SettingsCodec.POWER_ACCEL_COLOUR, 0);
+                PowerBar.Look plain = look(id, SettingsCodec.POWER_COLOUR_MODE, 0, SettingsCodec.POWER_SHOW, show, SettingsCodec.POWER_ACCEL_COLOUR, 0);
                 PowerBar.Look shaded = look(id, SettingsCodec.POWER_SHOW, show, SettingsCodec.POWER_ACCEL_COLOUR, 0, SettingsCodec.POWER_END_ACCEL, 2);
                 int[] box = PowerBar.meterBox(id, 480, Integer.MAX_VALUE, Integer.MAX_VALUE);
                 PowerMeter.Op shape = null;

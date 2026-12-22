@@ -547,7 +547,7 @@ public final class HomeTests {
         // the real stored values: each default is on, each key is its own, and a change of one leaves the other three
         WizardTests.Store store = new WizardTests.Store();
         AppPrefs prefs = new AppPrefs(store);
-        check(prefs.slScreen() && prefs.warnVisual() && prefs.hudOn() && !prefs.chimeOn(), "Screen, Visual and HUD are on by default, Chime is off (the engine's default)");
+        check(prefs.slScreen() && prefs.warnVisual() && prefs.hudOn() && prefs.chimeOn(), "Screen, Visual, HUD and Chime are on by default");
         prefs.setChimeOn(true);
         eq("sl_screen", SettingsCodec.SL_SCREEN);
         eq("warn_visual", SettingsCodec.WARN_VISUAL);

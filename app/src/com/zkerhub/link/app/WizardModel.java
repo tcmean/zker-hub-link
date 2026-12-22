@@ -40,7 +40,7 @@ final class WizardModel {
     static final String[] WHERE_NAMES = {"All edges", "Both sides", "Driver side", "Top & bottom", "Top only", "Bottom only", "Corners",
         "Whole screen"};
     static final String[] STYLE_NAMES = {"Glow", "Outline", "Solid band"};
-    static final String[] EDGE_COLOUR_NAMES = {"Red", "Orange", "Amber", "Yellow", "Magenta", "Blue", "White"};
+    static final String[] EDGE_COLOUR_NAMES = {"Red", "Orange", "Amber", "Yellow", "Green", "Blue", "Indigo", "Violet", "Magenta", "White", "Police"};
 
     /** What the setup stores, and so what Undo all may put back (S150 E5): no rail, quick or HUD place keys. */
     static final String[] KEYS = {SettingsCodec.MASTER, SettingsCodec.MARGIN_PERCENT, SettingsCodec.MARGIN, SettingsCodec.MIN_TIME,

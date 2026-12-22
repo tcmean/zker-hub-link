@@ -49,6 +49,7 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
     private TurnSignalsPage turn;
     private BsmPage bsm;
     private CameraPage cam;
+    private MapsPage maps;
     private LayoutPage layout;
     private VisualPage visual;
     /** The first column of the settings; the second one is beside it only when the first would scroll (S122b). */
@@ -58,6 +59,7 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
     private TextView notifLine;
     /** About's Background rows: the charging tracker, the drive and the probe's watch, ticking while About is shown (charge-tracker E4). */
     private ChargeAbout chargeAbout;
+    private UpdateCard updateCard;
     private Anim.Every notifWatch;
     private LinearLayout second;
     /** The rows above both columns: the page's leading Now line or note, outside the split (designer-20 F4). */
@@ -159,6 +161,7 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
     private boolean turnShown;
     private boolean bsmShown;
     private boolean camShown;
+    private boolean mapsShown;
     private boolean layoutShown;
     private boolean visualShown;
     /** Held in a field: the preferences keep only a weak reference to a listener (K3). */
@@ -179,6 +182,7 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
         turn = new TurnSignalsPage(this, prefs, widgets, layoutOpener());
         bsm = new BsmPage(this, prefs, widgets);
         cam = new CameraPage(this, prefs, widgets, player);
+        maps = new MapsPage(this, prefs);
         layout = new LayoutPage(this, prefs, widgets);
         visual = new VisualPage(this, prefs, widgets);
         applyTheme();
@@ -343,6 +347,9 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
             }
             if (camShown) {
                 cam.refresh();
+            }
+            if (mapsShown) {
+                maps.refresh();
             }
             if (layoutShown) {
                 layout.refresh();
@@ -556,6 +563,10 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
         if (camShown) {
             cam.stop();
             camShown = false;
+        }
+        if (mapsShown) {
+            maps.stop();
+            mapsShown = false;
         }
         if (layoutShown) {
             layout.hide();
@@ -1339,6 +1350,10 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
             cam.hide();
             camShown = false;
         }
+        if (mapsShown) {
+            maps.stop();
+            mapsShown = false;
+        }
         if (layoutShown) {
             layout.hide();
             layoutShown = false;
@@ -1397,6 +1412,19 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
             hudShown = true;
             add(hud.build(page));
             add(hud.screenCheckCard());
+        } else if (page == SettingsPages.MAPS) {
+            mapsShown = true;
+            maps.build(new MapsPage.Host() {
+                @Override
+                public void lead(View v) {
+                    SettingsActivity.this.lead(v);
+                }
+
+                @Override
+                public void add(View v) {
+                    SettingsActivity.this.add(v);
+                }
+            });
         } else if (page == SettingsPages.POWER_LOOK) {
             powerLook();
         } else if (page == SettingsPages.POWER_SCREEN) {
@@ -2944,6 +2972,8 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
         });
         add(chargeAbout.build());
         chargeAbout.start();
+        updateCard = new UpdateCard(this);
+        add(updateCard.build());
         add(Ui.button(this, "What's new", false, new Runnable() {
             @Override
             public void run() {
@@ -3006,6 +3036,7 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
             join(driverTest().row());
             join(notifLine());
             join(metricsView());
+            join(storageView());
         }
     }
 
@@ -3118,6 +3149,14 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
         return t;
     }
 
+    /** App internal storage and cache usage breakdown, shown on About in developer mode. */
+    private View storageView() {
+        Context ctx = this;
+        TextView t = Ui.text(this, StorageInfo.summary(ctx.getFilesDir(), ctx.getCacheDir()), false, true);
+        t.setTextIsSelectable(true);
+        return t;
+    }
+
     /** The notification readout (N1): read now, then every NOTIF_PROBE while About is shown; readoutWanted() decides every start and stop, and the tick checks it on each run. */
     private View notifLine() {
         stopNotifLine();
@@ -3144,6 +3183,9 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
         if (chargeAbout != null) {
             chargeAbout.stop();
         }
+        if (updateCard != null) {
+            updateCard.stop();
+        }
         if (notifWatch != null) {
             notifWatch.stop();
             notifWatch = null;
@@ -3155,6 +3197,9 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
     private void stopNotifTick() {
         if (chargeAbout != null) {
             chargeAbout.stop();
+        }
+        if (updateCard != null) {
+            updateCard.stop();
         }
         if (notifWatch != null) {
             notifWatch.stop();
@@ -3300,6 +3345,7 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
         hud.stop();
         layout.stop();
         cam.stop();
+        maps.stop();
         if (driver != null) {
             driver.leave();
         }
@@ -3344,6 +3390,7 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
         hud.stop();
         layout.stop();
         cam.stop();
+        maps.stop();
         if (driver != null) {
             driver.leave();
             driver.detach();

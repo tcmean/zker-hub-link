@@ -110,6 +110,15 @@ final class NavIcon extends View {
             c.drawLine(m - u * 2, lo + u * 3, m - u, lo + u, paint);
             c.drawLine(m - u, lo + u, m + u, lo + u, paint);
             c.drawLine(m + u, lo + u, m + u * 2, lo + u * 3, paint);
+        } else if (page == SettingsPages.MAPS) {
+            c.drawLine(lo + u, lo + u * 2, m - u, lo + u, paint);
+            c.drawLine(m - u, lo + u, m + u, lo + u * 2, paint);
+            c.drawLine(m + u, lo + u * 2, hi - u, lo + u, paint);
+            c.drawLine(lo + u, hi - u, m - u, hi - u * 2, paint);
+            c.drawLine(m - u, hi - u * 2, m + u, hi - u, paint);
+            c.drawLine(m + u, hi - u, hi - u, hi - u * 2, paint);
+            c.drawLine(lo + u, lo + u * 2, lo + u, hi - u, paint);
+            c.drawLine(hi - u, lo + u, hi - u, hi - u * 2, paint);
         } else if (page == SettingsPages.SPRINT) {
             c.drawCircle(m, m, m - edge, paint);
             c.drawLine(m, m, hi - u * 3, lo + u * 3, paint);

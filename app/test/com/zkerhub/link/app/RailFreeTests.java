@@ -2408,7 +2408,7 @@ public final class RailFreeTests {
         check(src("DriveService").contains("placer.follow();"), "every frame follows the display");
         // Row 77: no wake lock, no vehicle write, no new permission, no animation outside Anim
         String manifest = new String(Files.readAllBytes(probeDir.resolve("AndroidManifest.xml")), StandardCharsets.UTF_8);
-        eq(7, count(manifest, "<uses-permission"));
+        eq(9, count(manifest, "<uses-permission"));
         for (String f : new String[] {"RailPlace", "RailDragSession", "RailPlacer", "RailView", "RailWindow", "QuickPlace", "QuickControl"}) {
             String text = src(f);
             check(!text.contains("WakeLock") && !text.contains("WAKE_LOCK") && !text.contains("setProperty") && !text.contains("setIntProperty"), f + " is read-only");

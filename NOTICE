@@ -28,7 +28,9 @@ sources below by the scripts in tools/osm-limits/ and tools/speed-cameras/. limi
 part of sg_cameras.bin are a Derived Database under the Open Database Licence (ODbL) 1.0. The data.gov.sg parts of
 limits.bin and sg_cameras.bin are under the Singapore Open Data Licence (SODL) 1.0.
 
-OpenStreetMap (limits.bin, mapbg.bin, OSM speed_camera nodes in sg_cameras.bin, which covers Singapore and Peninsular Malaysia):
+OpenStreetMap (bundled limits.bin, mapbg.bin, OSM speed_camera nodes in sg_cameras.bin covering Singapore and
+Peninsular Malaysia, plus downloadable regional packs for Singapore, Malaysia and Australia from
+https://github.com/tcmean/zker-hub-link-maps, built from Geofabrik extracts at https://download.geofabrik.de/):
   (c) OpenStreetMap contributors, available under the Open Database Licence, https://www.openstreetmap.org/copyright
 
 data.gov.sg (Singapore Open Data Licence version 1.0, https://data.gov.sg/open-data-licence):
@@ -71,8 +73,12 @@ facts are used; none of their code is in this app or in this repository.
   The description of the Amap navigation broadcast.
 - AndyShaman/BYDMate, PolyForm Noncommercial 1.0.0: https://github.com/AndyShaman/BYDMate
   The description of the Amap navigation broadcast.
+- mrmees/open-android-auto, no licence stated: https://github.com/mrmees/open-android-auto
+  What a phone sends a car over Android Auto.
 - maxim-saplin/ynavi-zee, no licence stated: https://github.com/maxim-saplin/ynavi-zee
   Cluster and HUD projection through the Car App Library.
+- Michael Wilson (ZEEKR 7X Australia Facebook group): contributed the Australian map preparation pipeline using
+  Geofabrik extracts and osmium-tool, on which the unified multi-region map pack pipeline in tools/maps/ is based.
 
 
 Charge card artwork

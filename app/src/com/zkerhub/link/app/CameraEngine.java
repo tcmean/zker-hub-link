@@ -104,6 +104,13 @@ final class CameraEngine {
         ahead.setUserCameras(users);
     }
 
+    /** Hot-swaps the active region's speed-camera dataset when switching or updating map packs. */
+    void setFile(CameraFile next) {
+        ahead.setFile(next);
+        state = CameraState.NONE;
+        hudState = CameraState.NONE;
+    }
+
     /** Records a GPS fix and updates the camera-ahead window. */
     void onFix(double lat, double lon, double headingDeg, double gpsKmh, int limitKmh) {
         if (!Double.isNaN(lat) && !Double.isNaN(lon)) {
