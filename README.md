@@ -2,6 +2,12 @@
 
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-F16061?style=flat-square&logo=ko-fi&logoColor=white)](https://ko-fi.com/tcmean)
 
+> **New update — [v1.1.2](https://github.com/tcmean/zker-hub-link/releases/tag/v1.1.2)** *(released 23 Dec 2026)*
+
+<p align="center">
+  <img src="docs/images/00-whats-new-1.1.2.png" alt="Zker Hub Link v1.1.2 — What's New Since v1.0.0" width="720" />
+</p>
+
 A driving companion app for the **Zeekr 7X** head unit (App Lab, Android 12), package `com.zkerhub.link`. It puts a speed limit
 sign, speed camera alerts, blind-spot and turn-signal warnings, a power bar, a sprint timer, a charging tracker and gear tones on
 the centre screen and on the head-up display (HUD). It also contains a car readings probe that records which signals the car
@@ -41,13 +47,24 @@ VIN, plate, location and account details first. Security problems go through pri
 
 ## Features
 
-| Speed Limits, Cameras & Map Editor | HUD Layout, Blind Spot & Turn Signals |
-| :---: | :---: |
-| ![Speed Limits, Cameras & Map Editor](docs/images/02-speed-cameras-map.png) | ![HUD Layout, Blind Spot & Turn Signals](docs/images/03-hud-bsm-signals.png) |
-
-| Power Bar & Sprint Timer | Charging, Quick Button & Gear Tones |
-| :---: | :---: |
-| ![Power Bar & Sprint Timer](docs/images/04-power-sprint.png) | ![Charging, Quick Button & Gear Tones](docs/images/05-charging-quick-gear.png) |
+<table>
+  <tr>
+    <th align="center" width="50%">Speed Limits, Cameras &amp; Map Editor</th>
+    <th align="center" width="50%">HUD Layout, Blind Spot &amp; Turn Signals</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/02-speed-cameras-map.png" alt="Speed Limits, Cameras &amp; Map Editor" width="420" /></td>
+    <td align="center"><img src="docs/images/03-hud-bsm-signals.png" alt="HUD Layout, Blind Spot &amp; Turn Signals" width="420" /></td>
+  </tr>
+  <tr>
+    <th align="center" width="50%">Power Bar &amp; Sprint Timer</th>
+    <th align="center" width="50%">Charging, Quick Button &amp; Gear Tones</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/04-power-sprint.png" alt="Power Bar &amp; Sprint Timer" width="420" /></td>
+    <td align="center"><img src="docs/images/05-charging-quick-gear.png" alt="Charging, Quick Button &amp; Gear Tones" width="420" /></td>
+  </tr>
+</table>
 
 ### Speed limit sign & offline regional maps
 - Road speed limits for Singapore and Peninsular Malaysia from a bundled OpenStreetMap database, plus an offline map background and school zone data — works fully offline out of the box.
