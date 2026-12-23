@@ -117,7 +117,7 @@ final class Settings {
         private long limitStaleMs = 10000;
         private boolean warnOnDefault;
         private boolean signBadge = false;
-        private boolean chimeOn;
+        private boolean chimeOn = true;
         private boolean chimeRepeat = true;
         private long chimeLengthMs = 500;
         private long chimeGapMs = 5000;

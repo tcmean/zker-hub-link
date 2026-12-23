@@ -14,3 +14,4 @@ handoff/**/fixtures/** -text
 /CLAUDE.md export-ignore
 /notes/ export-ignore
 /reports/* export-ignore
+/tools/au-map-prep/ export-ignore

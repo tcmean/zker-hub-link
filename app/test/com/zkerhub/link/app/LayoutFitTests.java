@@ -31,7 +31,7 @@ public final class LayoutFitTests {
         passed = 0;
         failures.clear();
         run("CP48 the Moves buttons share the pad's height and are never under the touch size", LayoutFitTests::moves);
-        run("CP48 the page: Reset area is in the Position title row, the presets keep their row alone, the tools column is as at 0.21.4", LayoutFitTests::page);
+        run("R83 R84 R86 the page: Reset layout above the picture, the match buttons in the Position title row, the presets in their own card, the tools column is as at 0.21.4", LayoutFitTests::page);
         run("CP44 the Standard chip's note is 8 dp above the chip's bottom edge, and Standard sits clear of it", LayoutFitTests::standardNote);
         run("CP44 double tap: tap, tap in time, tap late, a drag between", LayoutFitTests::doubleTap);
         run("CP44 the double tap opens the app's home in a new task and closes the panel; the first tap opens the panel at once", LayoutFitTests::doubleTapWiring);
@@ -88,7 +88,9 @@ public final class LayoutFitTests {
         String page = read("LayoutPage");
         check(!page.contains("bottomRow") && !page.contains("\"HUDareaandsign\"") && !page.contains("placeButton=") && !page.contains("takeState"), "no bottom row, no sign place button, the status line stays under the pad");
         check(page.contains("widgets.custom(\"Positionpresets\",\"\",places)"), "the presets keep their row");
-        check(page.contains("resetArea();") && page.contains("\"Resetarea\"") && page.contains("titleRow(moduleCard);"), "Reset area is in the Position title row");
+        check(page.contains("above.addView(Ui.button(context,\"Resetlayout\",false,newRunnable(){@Overridepublicvoidrun(){resetArea();}}),Ui.wrap(context,true));") && !page.contains("\"Resetarea\""),
+                "Reset layout ends the line above the picture (R84)");
+        check(page.contains("titleRow(moduleCard);") && page.contains("line.addView(matchRow,matchAt);") && !page.contains("pad.side().addView(matchRow"), "the match buttons are in the Position title row (R83)");
     }
 
     private static void standardNote() {
@@ -142,8 +144,8 @@ public final class LayoutFitTests {
 
     private static void version() throws Exception {
         String props = new String(Files.readAllBytes(probeDir.resolve("version.properties")), StandardCharsets.UTF_8);
-        check(props.contains("versionName=1.0.0"), "version 1.0.0");
+        check(props.contains("versionName=1.1.2"), "version 1.1.2");
         String log = new String(Files.readAllBytes(probeDir.resolve("res/raw/changelog.txt")), StandardCharsets.UTF_8);
-        check(log.startsWith("## 1.0.0"), "the changelog's top is 1.0.0");
+        check(log.startsWith("## 1.1.2"), "the changelog's top is 1.1.2");
     }
 }

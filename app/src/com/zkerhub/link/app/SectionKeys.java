@@ -3,7 +3,7 @@ package com.zkerhub.link.app;
 /**
  * The stored keys each Settings page owns, for its "Reset section" button (DECISIONS S83, S124b 3, settings-structure SS1 to SS3). No key is in two
  * sections, and the saved looks, the rail's place, its hidden state and the theme are in none: a section Reset never touches another page. App
- * owns no keys; "Reset all settings" stays there. Layout owns only its "Car blockage" switch (L4); its own "Reset area" button puts the area and the open mode's sign
+ * owns no keys; "Reset all settings" stays there. Layout owns only its "Car blockage" switch (L4); its own "Reset layout" button puts the area and the open mode's sign
  * back (S129). Speed limit's HUD page does not reset the sign's place: places are put back on Layout (SS3). Sign and Edge share the stored looks (one
  * text for the screen look and one for the HUD look), so none of them owns a look key: each owns the look's fields it shows ({@link #fieldsOf}),
  * and its Reset puts only those fields back to the default look's values. The two power-bar directions are written, not removed: a removed key
@@ -23,7 +23,7 @@ final class SectionKeys {
         {SettingsCodec.CHIME_ON, SettingsCodec.CHIME_SOUND, SettingsCodec.CHIME_REPEAT, SettingsCodec.CHIME_LENGTH, SettingsCodec.CHIME_GAP,
             SettingsCodec.VOLUME, SettingsCodec.CHIME_CHANNEL, SettingsCodec.RISING, SettingsCodec.RISING_START, SettingsCodec.RISING_MAX,
             SettingsCodec.RISING_AT, SettingsCodec.FADE},
-        {SettingsCodec.HUD_ON, SettingsCodec.HUD_SIZE, SettingsCodec.SIGN_OP_HUD,
+        {SettingsCodec.HUD_ON, SettingsCodec.HUD_SIZE, SettingsCodec.SIGN_OP_HUD, SettingsCodec.HUD_SIGN_WHITE,
             SettingsCodec.SIGN_NOLIMIT_HUD, SettingsCodec.SIGN_FADE_NOT_HUD, SettingsCodec.SIGN_FADE_NOT_PCT_HUD, SettingsCodec.SIGN_FADE_NOT_S_HUD,
             SettingsCodec.SIGN_FADE_SAME_HUD, SettingsCodec.SIGN_FADE_SAME_PCT_HUD, SettingsCodec.SIGN_FADE_SAME_S_HUD},
         // Power bar: Look, Screen, HUD
@@ -65,6 +65,8 @@ final class SectionKeys {
             SettingsCodec.HUD_BSM_REACH, SettingsCodec.HUD_BSM_LENGTH, SettingsCodec.HUD_BSM_OPACITY, SettingsCodec.HUD_BSM_PULSE_MS, SettingsCodec.HUD_BSM_BLINK_MS},
         // Speed cameras (A6, under Speed limit): switch, types, distance, margin, direction, HUD and chime options (never wipes user marks or mutes)
         SettingsCodec.CAM_KEYS,
+        // Offline maps (under Speed limit): downloaded packs and bundled-map toggle are managed on the page, never wiped by Reset
+        {},
     };
 
     /** The look fields each look page shows, by the names {@link Looks#resetFields} reads; no field is on two pages. */

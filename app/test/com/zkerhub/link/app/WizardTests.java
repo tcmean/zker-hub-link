@@ -183,7 +183,7 @@ public final class WizardTests {
         check(!WizardModel.changed(WizardModel.WHEN, base, map(SettingsCodec.MARGIN, 0)), "B6 set back to the default by hand");
         // B7 after an Undo the stored map is the base again
         check(!WizardModel.changed(WizardModel.WHEN, base, map()), "B7 Undo: unchanged again");
-        check(WizardModel.changed(WizardModel.CHIME_STEP, base, map(SettingsCodec.CHIME_ON, true)), "chime on is a change");
+        check(WizardModel.changed(WizardModel.CHIME_STEP, base, map(SettingsCodec.CHIME_ON, false)), "chime off is a change");
         check(WizardModel.changed(WizardModel.HUD, base, map(SettingsCodec.HUD_ON, false)), "HUD off is a change");
         check(WizardModel.changed(WizardModel.HUD, base, map(SettingsCodec.LOOK_SAME, false)), "Separate is a HUD change");
         check(!WizardModel.changed(WizardModel.START, base, map(SettingsCodec.MARGIN, 5)), "the Start page has no changes");
@@ -302,7 +302,7 @@ public final class WizardTests {
         // E2 an empty store: the app's own defaults, read through the codec and the looks
         Map<String, Object> empty = map();
         Settings s = SettingsCodec.settings(empty);
-        check(!s.chimeOn, "chime off");
+        check(s.chimeOn, "chime on");
         eq(0, s.margin);
         eq(1000L, s.minTimeMs);
         eq(500L, s.chimeLengthMs);
@@ -311,7 +311,7 @@ public final class WizardTests {
         check(!Looks.screen(empty).edge, "no edge");
         check(Looks.same(empty), "Same");
         // E3 the words come from those values, not from copies
-        check(WizardModel.words(WizardModel.CHIME_STEP, empty).startsWith("Chime off"), WizardModel.words(WizardModel.CHIME_STEP, empty));
+        check(WizardModel.words(WizardModel.CHIME_STEP, empty).startsWith("Chime on"), WizardModel.words(WizardModel.CHIME_STEP, empty));
         check(WizardModel.words(WizardModel.WHEN, empty).contains("0 km/h"), WizardModel.words(WizardModel.WHEN, empty));
         // E5 exactly the keys the setup writes
         List<String> keys = Arrays.asList(WizardModel.KEYS);

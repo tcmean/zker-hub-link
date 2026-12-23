@@ -44,6 +44,8 @@ public final class HomeCardsTests {
         run("HC25 HC26 the energy figure's source and the units", HomeCardsTests::units);
         run("HC27 the plug type is AC, DC or nothing, in all five places", HomeCardsTests::plugs);
         run("HC13 the head row has no space above it", HomeCardsTests::heads);
+        run("R75 R78 the Speed limit card's permissions line", HomeCardsTests::permissions);
+        run("R76 the HUD card's line in all four states", HomeCardsTests::hudModes);
         if (!failures.isEmpty()) {
             throw new AssertionError(failures.size() + " of " + (passed + failures.size()) + " home card cases failed: " + failures);
         }
@@ -511,7 +513,7 @@ public final class HomeCardsTests {
 
     static void bottoms() throws Exception {
         String[][] cards = {{"hudCard(LinearLayout card)", "hudStatus=label("}, {"powerCard(LinearLayout card, int page)", "powerStatus=label("},
-            {"turnCard(LinearLayout card, int page)", "label(card,\"Leftandright"}, {"bsmCard(LinearLayout card)", "bsmLine=label("},
+            {"turnCard(LinearLayout card, int page)", "signalStatus=label("}, {"bsmCard(LinearLayout card)", "bsmLine=label("},
             {"gearCard(LinearLayout card)", "gearLine=label("}, {"sprintCard(LinearLayout card)", "sprintLine=label("}};
         for (String[] c : cards) {
             String body = pins.body("SpeedLimitActivity", "private void " + c[0], 1);
@@ -525,7 +527,7 @@ public final class HomeCardsTests {
         check(hud.indexOf("buildCheckSwitch(card)") < hud.indexOf("hudStatus=label("), "the HUD text last");
         // the stopped note takes the last line's place: a line of its own made the card and its row taller
         eq("Stopped: the car moved", HomeCards.hudLine(true, true, false));
-        eq("Dynamic view on \u00b7 Navigation off", HomeCards.hudLine(false, true, false));
+        eq("Dynamic view on \u00b7 Navigation view off", HomeCards.hudLine(false, true, false));
         check(!pins.flat("SpeedLimitActivity").contains("label(page,Theme.CHECK_STOPPED_NOTE"), "no line of its own");
         String shade = pins.body("SpeedLimitActivity", "private void markCheck(TextView b, int mode)", 1);
         check(shade.indexOf("showCarControls()") < shade.indexOf("HomeCards.checkState("), "the note is cleared before the shade is worked out");
@@ -536,6 +538,29 @@ public final class HomeCardsTests {
         check(sprint.contains("row.addView(Ui.fill(this),Ui.weighted(this,1,false,0));"), "Sprint's spacer has no height of its own, or the row fills the card");
         String charge = pins.body("SpeedLimitActivity", "private void chargeCard(LinearLayout card)", 1);
         check(charge.indexOf("left.addView(chargeLine)") < charge.indexOf("left.addView(chargeFigures,"), "Charging's line stays above its figures");
+    }
+
+    static void permissions() throws Exception {
+        eq("Location: allowed \u00b7 Internet: allowed", HomeCards.permissionLine(true, true));
+        eq("Location: allowed \u00b7 Internet: not allowed", HomeCards.permissionLine(true, false));
+        eq("Internet: allowed", HomeCards.permissionLine(false, true));
+        eq("Internet: not allowed", HomeCards.permissionLine(false, false));
+        String refresh = pins.body("SpeedLimitActivity", "private void refresh()", 1);
+        check(refresh.contains("booleaninternet=internetAllowed(this);"), "read with the location part");
+        check(pins.body("SpeedLimitActivity", "private static boolean internetAllowed(android.content.Context context)", 1).equals(
+                "{returncontext.checkSelfPermission(\"android.permission.INTERNET\")==android.content.pm.PackageManager.PERMISSION_GRANTED;}"), "from the permission alone");
+        check(refresh.contains("Stringpermissions=HomeCards.permissionLine(granted,internet);show(location,permissions);show(besideAllow,permissions);"),
+                "the last line and the text beside the button say it");
+        String card = pins.body("SpeedLimitActivity", "private void speedCard(LinearLayout card)", 1);
+        check(card.contains("besideAllow=Ui.text(this,\"\",false,true);allowRow.addView(besideAllow,Ui.wrap(this,true));") && !card.contains("Locationnotallowed"),
+                "beside the button, without the words on location");
+    }
+
+    static void hudModes() {
+        eq("Dynamic view on \u00b7 Navigation view on", HomeCards.hudLine(false, true, true));
+        eq("Dynamic view on \u00b7 Navigation view off", HomeCards.hudLine(false, true, false));
+        eq("Dynamic view off \u00b7 Navigation view on", HomeCards.hudLine(false, false, true));
+        eq("Dynamic view off \u00b7 Navigation view off", HomeCards.hudLine(false, false, false));
     }
 
     static void units() throws Exception {

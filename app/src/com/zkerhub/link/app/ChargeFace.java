@@ -30,6 +30,36 @@ final class ChargeFace {
         return String.valueOf(r == 0 ? 0.0 : r);
     }
 
+    /** Charger kWh preserving up to 3 non-zero decimals ("56.0", "56.84", "56.845"), never "-0.0". */
+    static String fixKwh(double v) {
+        if (Double.isNaN(v) || Double.isInfinite(v)) {
+            return DASH;
+        }
+        long scaled = Math.round(v * Theme.MS_PER_S);
+        if (scaled == 0) {
+            return "0.0";
+        }
+        boolean neg = scaled < 0;
+        long abs = Math.abs(scaled);
+        long whole = abs / Theme.MS_PER_S;
+        long frac = abs % Theme.MS_PER_S;
+        long ten = (long) Theme.CHARGE_TEN;
+        long d1 = frac / Theme.PERCENT;
+        long d2 = (frac / ten) % ten;
+        long d3 = frac % ten;
+        StringBuilder sb = new StringBuilder();
+        if (neg) {
+            sb.append("-");
+        }
+        sb.append(whole).append(".").append(d1);
+        if (d3 != 0) {
+            sb.append(d2).append(d3);
+        } else if (d2 != 0) {
+            sb.append(d2);
+        }
+        return sb.toString();
+    }
+
     /** The header's date: "15 Dec, 17:45". */
     static String headDate(long start, java.util.TimeZone zone) {
         String w = ChargeText.when(start, zone);
@@ -281,7 +311,12 @@ final class ChargeFace {
 
     /** The four tiles of a finished charge: energy (the charger's figure when typed and the charge is whole, else the car's), peak power, duration, efficiency. */
     static Tile[] doneTiles(double energyKwh, double peakKw, long durationMs, double efficiencyPct) {
-        return new Tile[] {new Tile("Energy added", one(energyKwh, "kWh"), POWER), new Tile("Peak power", peakKw > 0 ? one(peakKw, "kW") : new String[] {DASH, "kW"}, VOLTS),
+        return doneTiles(energyKwh, false, peakKw, durationMs, efficiencyPct);
+    }
+
+    static Tile[] doneTiles(double energyKwh, boolean fromCharger, double peakKw, long durationMs, double efficiencyPct) {
+        String energy = fromCharger ? fixKwh(energyKwh) : fix1(energyKwh);
+        return new Tile[] {new Tile("Energy added", new String[] {energy, "kWh"}, POWER), new Tile("Peak power", peakKw > 0 ? one(peakKw, "kW") : new String[] {DASH, "kW"}, VOLTS),
             new Tile("Duration", durationParts(durationMs), INK), new Tile("Efficiency", one(efficiencyPct, "%"), AMPS)};
     }
 
@@ -312,7 +347,7 @@ final class ChargeFace {
     static List<Row> summary(double chargerKwh, double carKwh, double avgKw) {
         List<Row> rows = new ArrayList<>();
         if (!Double.isNaN(chargerKwh) && chargerKwh > 0) {
-            rows.add(new Row("From the charger", fix1(chargerKwh) + " kWh"));
+            rows.add(new Row("From the charger", fixKwh(chargerKwh) + " kWh"));
         }
         rows.add(new Row("Measured by the car", fix1(carKwh) + " kWh"));
         rows.add(new Row("Average power", !Double.isNaN(avgKw) && avgKw > 0 ? fix1(avgKw) + " kW" : DASH));
@@ -347,8 +382,8 @@ final class ChargeFace {
         Split out = new Split();
         ChargeMath.Ratios r = ChargeSessions.ratios(s, todayCapacity);
         out.check = r.checkCharger;
-        boolean viaCharger = r.intoBatteryOverCharger != null && r.intoBatteryOverCharger.show;
-        boolean viaCar = r.intoBatteryOverCar != null && r.intoBatteryOverCar.show;
+        boolean viaCharger = r.intoBatteryOverCharger != null && r.intoBatteryOverCharger.range != null;
+        boolean viaCar = r.intoBatteryOverCar != null && r.intoBatteryOverCar.range != null;
         if (!viaCharger && !viaCar) {
             boolean typed = !Double.isNaN(s.chargerKwh);
             ChargeMath.Ratio why = typed && r.intoBatteryOverCharger != null && r.intoBatteryOverCharger.blank != null ? r.intoBatteryOverCharger : r.intoBatteryOverCar;
@@ -487,7 +522,7 @@ final class ChargeFace {
         List<Note> out = new ArrayList<>();
         boolean charger = !Double.isNaN(s.chargerKwh) && s.chargerKwh > 0;
         if (!live && charger) {
-            out.add(new Note("From the charger", fix1(s.chargerKwh) + " kWh.", "The energy on the charger’s screen or receipt. You type it in."));
+            out.add(new Note("From the charger", fixKwh(s.chargerKwh) + " kWh.", "The energy on the charger’s screen or receipt. You type it in."));
         }
         if (!Double.isNaN(s.carKwh)) {
             out.add(new Note("Measured by the car", fix1(s.carKwh) + " kWh.", "What reached the car, added up from its own power readings."));

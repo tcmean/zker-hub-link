@@ -635,6 +635,10 @@ public final class HudTests {
                         HudModes.shared().unlisten(modeListener);
                         modeListener = null;
                     }
+                    if (packListener != null) {
+                        MapCache.removeListener(packListener);
+                        packListener = null;
+                    }
                     if (modeHeld) {
                         HudModeFeed.real().release();
                         modeHeld = false;
@@ -945,9 +949,18 @@ public final class HudTests {
                                     return SettingsCodec.itemOpacity(prefs.hudStored(), SettingsCodec.SIGN_OP_HUD);
                                 }
                             }, Widgets.fixed(Theme.ITEM_OPACITY_DEFAULT), Widgets.withUnit(" %")), Ui.cardBelow(context, -1));
+                    page.addView(widgets.choice("Sign face", "White background with black text inside the ring on the HUD",
+                            SettingsCodec.HUD_SIGN_WHITE, new long[] {0, 1},
+                            new String[] {"Black", "White"}, new Widgets.Value() {
+                                @Override
+                                public long get() {
+                                    return prefs.hudSignWhite() ? 1 : 0;
+                                }
+                            }, true), Ui.cardBelow(context, -1));
                     widgets.watch(new Runnable() {
                         @Override
                         public void run() {
+                            SignRenderer.setHudWhiteFace(prefs.hudSignWhite());
                             if (preview.isOpen()) {
                                 previewArrows();
                             }
@@ -969,6 +982,7 @@ public final class HudTests {
                     hud.stop();
                     layout.stop();
                     cam.stop();
+                    maps.stop();
                     if (driver != null) {
                         driver.leave();
                     }
@@ -983,6 +997,7 @@ public final class HudTests {
                     hud.stop();
                     layout.stop();
                     cam.stop();
+                    maps.stop();
                     if (driver != null) {
                         driver.leave();
                         driver.detach();
@@ -1041,6 +1056,10 @@ public final class HudTests {
                         cam.hide();
                         camShown = false;
                     }
+                    if (mapsShown) {
+                        maps.stop();
+                        mapsShown = false;
+                    }
                     if (layoutShown) {
                         layout.hide();
                         layoutShown = false;
@@ -1095,8 +1114,33 @@ public final class HudTests {
                         add(hud.build(page));
                     } else if (page == SettingsPages.DISPLAY_HUD) {
                         hudShown = true;
-                        add(hud.build(page));
+                        LinearLayout rows = hud.build(page);
+                        while (rows.getChildCount() > 1) {
+                            View v = rows.getChildAt(0);
+                            rows.removeView(v);
+                            lead(v);
+                        }
+                        LinearLayout area = (LinearLayout) rows.getChildAt(0);
+                        while (area.getChildCount() > 0) {
+                            View v = area.getChildAt(0);
+                            area.removeView(v);
+                            add(v);
+                        }
+                        rightFrom = joins.size();
                         add(hud.screenCheckCard());
+                    } else if (page == SettingsPages.MAPS) {
+                        mapsShown = true;
+                        maps.build(new MapsPage.Host() {
+                            @Override
+                            public void lead(View v) {
+                                SettingsActivity.this.lead(v);
+                            }
+
+                            @Override
+                            public void add(View v) {
+                                SettingsActivity.this.add(v);
+                            }
+                        });
                     } else if (page == SettingsPages.POWER_LOOK) {
                         powerLook();
                     } else if (page == SettingsPages.POWER_SCREEN) {
@@ -1137,7 +1181,11 @@ public final class HudTests {
                         about();
                     }
                     visual.showTiles();
-                    settle();
+                    if (PageFrame.fixedSides(page)) {
+                        split();
+                    } else {
+                        settle();
+                    }
                     }""");
         p.times("SettingsActivity", "hud.stop();", 2);
         p.times("SettingsActivity", "hud.hide();", 1);

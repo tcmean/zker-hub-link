@@ -220,7 +220,7 @@ public final class HudBsmTests {
         eq(0xFFFF9E3D, Theme.BSM_CORE);
         Map<String, Object> empty = new HashMap<>();
         HudBsm.Config def = HudBsm.config(empty);
-        check(!def.on, "blind spot alert defaults to off until switched on");
+        check(def.on, "blind spot alert defaults to on");
         eq(HudBsm.STYLE_BOTH, def.style);
         eq(Theme.BSM_THICK_DEF, def.thickPx);
         eq(Theme.BSM_STRENGTH_DEF, def.strengthPct);
@@ -229,7 +229,10 @@ public final class HudBsmTests {
         eq(Theme.ITEM_OPACITY_DEFAULT, def.opacityPct);
         eq((int) Theme.BSM_PULSE_PERIOD_MS, def.pulseMs);
         eq((int) Theme.BSM_BLINK_HALF_MS, def.blinkMs);
-        check(HudBsm.summary(def).startsWith("Off"), "off summary starts with Off");
+        check(!HudBsm.summary(def).startsWith("Off"), "default on summary does not start with Off");
+        Map<String, Object> offMap = new HashMap<>();
+        offMap.put(SettingsCodec.HUD_BSM, false);
+        check(HudBsm.summary(HudBsm.config(offMap)).startsWith("Off"), "off summary starts with Off");
         Map<String, Object> clamped = new HashMap<>();
         clamped.put(SettingsCodec.HUD_BSM, true);
         clamped.put(SettingsCodec.HUD_BSM_STYLE, 99);

@@ -881,7 +881,7 @@ public final class OsmTests {
     static void realCost() throws Exception {
         Path f = probeDir.resolve("res/raw/limits.bin");
         byte[] bytes = Files.readAllBytes(f);
-        check(bytes.length <= 5_000_000, "limits.bin is " + bytes.length + " bytes, over the 5 MB cap (map redesign M8)");
+        check(bytes.length <= 7_000_000, "limits.bin is " + bytes.length + " bytes, over the 7 MB cap (map redesign M8, raised by R2)");
         Runtime rt = Runtime.getRuntime();
         long best = Long.MAX_VALUE;
         long heap = 0;
@@ -973,8 +973,8 @@ public final class OsmTests {
 
     static void realFileHeader() throws Exception {
         long size = Files.size(probeDir.resolve("res/raw/limits.bin"));
-        // The target was 4 MB (S125d); the untagged Malaysian trunks and the stretch lists raise it to 4.6 MB (map redesign M3, M4 C11), and M8 (owner, 13 Nov 2026) caps it at 5 MB
-        check(size <= 5_000_000, "file size " + size);
+        // The target was 4 MB (S125d); the untagged Malaysian trunks and the stretch lists raise it to 4.6 MB (map redesign M3, M4 C11), M8 (owner, 13 Nov 2026) capped it at 5 MB, and R2 (owner, 22 Dec 2026) at 7 MB for the untagged primary and secondary roads
+        check(size <= 7_000_000, "file size " + size);
         OsmLimits l = real();
         java.util.Set<Long> sgWays = new java.util.HashSet<>();
         for (int r = 0; r < l.recordCount(); r++) {

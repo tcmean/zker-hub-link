@@ -158,6 +158,13 @@ final class Theme {
     static final int PAGE_BSM;
     /** The Speed cameras page (under Speed limit, A6): numbered after the others. */
     static final int PAGE_CAMERAS;
+    static final int PAGE_MAPS;
+    static final long MAP_CONFIRM_MS;
+    static final long MAP_BYTES_PER_MB;
+    static final long MAP_BYTES_PER_KB;
+    static final int INSTALL_PACKAGES_API;
+    static final int INSTALL_APK_FLAGS;
+    static final int APK_READ_ONLY_MODE;
     /** The Blind spot home card id (above 8, so held in Theme). */
     static final int CARD_BSM;
     /** The names a stored open page had before the pages were grouped by feature, and the key each opens now (SS2): the two lists go with each other. */
@@ -462,6 +469,10 @@ final class Theme {
     static final int QUICK_Y_DEFAULT;
     /** Brand icons: a 24 unit grid and a stroke of 1.7 (S65), and the quick button's sliders as rows of {y, knob x, knob radius}. */
     static final float BRAND_ICON_GRID;
+    /** The buffer a small bundled text file is read with. */
+    static final int READ_BUFFER_BYTES;
+    /** The warning triangle of the edit list, lines on the {@code BRAND_ICON_GRID}. */
+    static final float[][] ICON_WARNING_LINES;
     static final float ICON_STROKE;
     static final float ICON_LEFT;
     static final float ICON_RIGHT;
@@ -570,6 +581,8 @@ final class Theme {
     /** The seven edge colours (S21): Red, Orange, Amber, Yellow, Magenta, Blue, White, by day and by night. */
     static final int[] EDGE_DAY;
     static final int[] EDGE_NIGHT;
+    static final long EDGE_POLICE_MS;
+    static final String EDGE_POLICE_NOTICE;
     /* the Visual page (B-4): saved looks, Preview, tiles */
     /** Most looks the user can save; Standard, Calm and Loud come on top of these (S64 Q14). */
     static final int LOOKS_MAX;
@@ -677,6 +690,13 @@ final class Theme {
     static final int WIDE_FONT_PCT;
     /** Between the columns of the body: the menu, the settings and the preview. */
     static final int COLUMN_GUTTER_DP;
+    /** The fixed side column of the Gear tones and Display HUD pages (R79); the wide column beside it is never under SIDE_WIDE_MIN_DP, else the page has one. */
+    static final int SIDE_COLUMN_DP;
+    static final int SIDE_WIDE_MIN_DP;
+    /** The least half of a pair of rows side by side (Play and Gap); under it the second goes under the first. */
+    static final int PAIR_HALF_MIN_DP;
+    /** A Layout page narrower than this gives Auto shift its whole width, with the presets beside the Position card under it (R86). */
+    static final int LAYOUT_STACK_UNDER_DP;
     /** The width the rows may take on a page without a preview, with a preview and on the HUD pages, at text size 1.0 (the first two grow with the text). */
     static final int ROW_MAX_WIDE_DP;
     static final int ROW_MAX_PREVIEW_DP;
@@ -1344,6 +1364,7 @@ final class Theme {
     static final int CHIME_GRID_COLS_MAX;
     /** The columns of the Quick button page's item grid (Q1). */
     static final int QUICK_GRID_COLS;
+    static final int QUICK_CHOICE_COLS;
     /** The bar on the centre screen, in dp: length and thickness. The HUD bar's own, in HUD pixels, follow; their largest is one that still fits clear of the car's boxes in every mode (a 600 by 44 bar at the foot of the area). */
     static final int POWER_LEN_DP_MIN;
     static final int POWER_LEN_DP_MAX;
@@ -1377,8 +1398,9 @@ final class Theme {
     /** The centre-screen Vertical kind's own place before it is dragged (D31): the right side, centred down. */
     static final int POWER_FLOAT_VERT_X_DEFAULT;
     static final int POWER_FLOAT_VERT_Y_DEFAULT;
-    /** The HUD Vertical kind's default: across from the area's left like the bar, and down from its top (D31). */
+    /** The HUD Vertical kind's default: across from the area's left (Standard/Dynamic and Navigation) and up from its bottom (D31, CP49). */
     static final int POWER_HUD_VERT_DEFAULT_ACROSS;
+    static final int POWER_HUD_VERT_DEFAULT_ACROSS_NAV;
     static final int POWER_HUD_VERT_DEFAULT_DOWN;
     /** The Look ids whose place is the Vertical kind: the vertical bar gauge and the three tapes (D31). The vertical bar itself is {@link #POWER_SLOT_VERTICAL_BAR}. */
     static final int[] POWER_LOOK_VERTICAL_IDS;
@@ -2099,6 +2121,14 @@ final class Theme {
     /** A quick chip looks this high (dp) and is touched at MAP_TARGET_DP. */
     static final int MAP_CHIP_DP;
     /** The editor sheet's width, and the gap between the map's edge, the pill, the sheet and the legend card, dp. */
+    /** A map read that ran out of memory is tried again no sooner than this. */
+    static final long MAP_READ_AGAIN_MS;
+    /** A character's usual width as a percent of its text size, for the Maps page's widths (R68 1). */
+    static final int MAPS_CHAR_PCT;
+    /** After the built-in map is turned off or on, how long that button ignores taps (R68 7). */
+    static final long MAPS_TOGGLE_GUARD_MS;
+    /** The width of the words that stand right of a map that needs a newer app. */
+    static final int MAPS_SIDE_TEXT_DP;
     static final int MAP_SHEET_W_DP;
     /** The sheet's inner padding, and the least width of its Save, Next road and Remove buttons, dp. */
     static final int MAP_SHEET_PAD_DP;
@@ -2271,6 +2301,9 @@ final class Theme {
     /** Zker Hub brand tokens (researcher-68, theme.ts). The pages, the rail and every control read these. */
     static int pageBg;
     static int surface;
+    /** The built-in map's card on the Maps page: a light blue over the card colour, and the edge its buttons have on it (R68 3). */
+    static int bundledTint;
+    static int bundledEdge;
     static int raised;
     static int line;
     /** The folder border and the two tab fills (S114): the border is 3:1 or better on the panel and the page. */
@@ -3100,6 +3133,13 @@ final class Theme {
         PAGE_SPRINT = 17;
         PAGE_BSM = 18;
         PAGE_CAMERAS = 19;
+        PAGE_MAPS = 20;
+        MAP_CONFIRM_MS = 5000L;
+        MAP_BYTES_PER_MB = 1048576L;
+        MAP_BYTES_PER_KB = 1024L;
+        INSTALL_PACKAGES_API = 26;
+        INSTALL_APK_FLAGS = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
+        APK_READ_ONLY_MODE = android.os.ParcelFileDescriptor.MODE_READ_ONLY;
         CARD_BSM = 9;
         PAGE_OLD_NAMES = "Sources|Over-limit|Sign|Edge|Chime|Speed & GPS|Colours|Visual warning|HUD|Overlay|Quick button|Layout|Power bar|Turn signals|About|Speed limit/Gear tones".split("\\|");
         PAGE_OLD_KEYS = ("Speed limit/Sources|Speed limit/Over-limit|Speed limit/Sign|Speed limit/Edge|Speed limit/Chime|Speed limit/Sources|Speed limit/Sign|Speed limit/Sign|"
@@ -3343,6 +3383,8 @@ final class Theme {
         WINDOW_GRAVITY_CENTER_RIGHT = 0x10 | 0x05;
         QUICK_Y_DEFAULT = 10;
         BRAND_ICON_GRID = 24f;
+        READ_BUFFER_BYTES = 4096;
+        ICON_WARNING_LINES = new float[][] {{12, 3, 22, 21}, {22, 21, 2, 21}, {2, 21, 12, 3}, {12, 10, 12, 14.5f}, {12, 17.5f, 12, 18}};
         ICON_STROKE = 1.7f;
         ICON_LEFT = 4f;
         ICON_RIGHT = 20f;
@@ -3459,8 +3501,10 @@ final class Theme {
         EDGE_WINDOW_FLAGS = 8 | 16 | 256 | 512;
         // Gravity.TOP | Gravity.LEFT
         EDGE_WINDOW_GRAVITY = 0x30 | 0x03;
-        EDGE_DAY = new int[] {0xFFD4242A, 0xFFE8710A, 0xFFE0A100, 0xFFD9C200, 0xFFC21FA8, 0xFF2F6BFF, 0xFFF4F5F7};
-        EDGE_NIGHT = new int[] {0xFFE5484D, 0xFFF08A2E, 0xFFEFB62A, 0xFFE8D530, 0xFFD94BC0, 0xFF5A8CFF, 0xFFE9EDF2};
+        EDGE_DAY = new int[] {0xFFD4242A, 0xFFE8710A, 0xFFE0A100, 0xFFD9C200, 0xFF1EA849, 0xFF2F6BFF, 0xFF4B38D8, 0xFF8B3DFF, 0xFFC21FA8, 0xFFF4F5F7, 0xFF1E4EFF};
+        EDGE_NIGHT = new int[] {0xFFE5484D, 0xFFF08A2E, 0xFFEFB62A, 0xFFE8D530, 0xFF34D066, 0xFF5A8CFF, 0xFF7060F0, 0xFFA66BFF, 0xFFD94BC0, 0xFFE9EDF2, 0xFF4270FF};
+        EDGE_POLICE_MS = 220L;
+        EDGE_POLICE_NOTICE = "Safety notice: Flashing blue and red mimics emergency vehicles and may be distracting or restricted in some regions. Use with caution.";
         LOOKS_MAX = 5;
         PREVIEW_LEN_MIN_S = 5;
         PREVIEW_LEN_MAX_S = 30;
@@ -3842,7 +3886,8 @@ final class Theme {
         POWER_KEY_REGEN_PCT = 40;
         HALF_DIV = 2;
         CHIME_GRID_COLS_MAX = 5;
-        QUICK_GRID_COLS = 2;
+        QUICK_GRID_COLS = 4;
+        QUICK_CHOICE_COLS = 5;
         POWER_LEN_DP_MIN = 96;
         POWER_LEN_DP_MAX = 720;
         POWER_LEN_DP_STEP = 8;
@@ -3870,8 +3915,9 @@ final class Theme {
         POWER_FLOAT_METER_Y_DEFAULT = 5000;
         POWER_FLOAT_VERT_X_DEFAULT = 9000;
         POWER_FLOAT_VERT_Y_DEFAULT = 5000;
-        POWER_HUD_VERT_DEFAULT_ACROSS = 380;
-        POWER_HUD_VERT_DEFAULT_DOWN = 0;
+        POWER_HUD_VERT_DEFAULT_ACROSS = 465;
+        POWER_HUD_VERT_DEFAULT_ACROSS_NAV = 280;
+        POWER_HUD_VERT_DEFAULT_DOWN = 85;
         POWER_SLOT_VERTICAL_BAR = 28;
         POWER_CONTROLS_HIDE_MS = 4000;
         POWER_STRIP_BTN_W_DP = 88;
@@ -4507,6 +4553,10 @@ final class Theme {
         MAP_PILL_SYMBOL_SP = 24;
         MAP_GPS_ARROW_PTS = new float[] {0.90f, 0.10f, 0.52f, 0.92f, 0.42f, 0.58f, 0.08f, 0.48f};
         MAP_CHIP_DP = 40;
+        MAP_READ_AGAIN_MS = 60000L;
+        MAPS_CHAR_PCT = 52;
+        MAPS_TOGGLE_GUARD_MS = 600L;
+        MAPS_SIDE_TEXT_DP = 168;
         MAP_SHEET_W_DP = 420;
         MAP_SHEET_PAD_DP = 16;
         MAP_ACTION_MIN_W_DP = 96;
@@ -4579,6 +4629,10 @@ final class Theme {
         NAV_LABEL_X_DP = 56;
         WIDE_FONT_PCT = 115;
         COLUMN_GUTTER_DP = SPACE_L_DP;
+        SIDE_COLUMN_DP = 400;
+        SIDE_WIDE_MIN_DP = 480;
+        PAIR_HALF_MIN_DP = 380;
+        LAYOUT_STACK_UNDER_DP = 1234;
         ROW_MAX_WIDE_DP = 1040;
         ROW_MAX_PREVIEW_DP = 1055;
         ROW_MAX_HUD_PAGE_DP = 890;
@@ -4948,6 +5002,8 @@ final class Theme {
         logoTile = 0xFF087EAA;
         logoTop = 0xFFBDE5F1;
         logoBottom = 0xFFFFFFFF;
+        bundledTint = isNight ? mix(surface, 0xFF3F8FE0, 22) : mix(surface, 0xFF2F8FD0, 16);
+        bundledEdge = isNight ? 0xFF8796A0 : 0xFF5F6A71;
         folderLine = control;
         tabChosen = surface;
         tabRest = pageBg;
@@ -5059,13 +5115,14 @@ final class Theme {
             {pageInk, pageUnderMark()}, {pageMuted, pageUnderMark()}, {accent, pageUnderMark()},
             {railInk, railOver}, {railMuted, railOver}, {buttonInk, buttonBg}, {railMuted, buttonBg}, {osmGreen, buttonBg},
             {carPurple, buttonBg}, {signInk, signFace}, {signEdited, signFace}, {mapNote, mapBg},
-            {warnInk, railOver}, {accent, railOver}, {signInk, railSignFace}, {signEdited, railSignFace}, {hudEdited, hudFace}, {hudMark, hudFace}, {mapPlace, mapLand}, {mapPlace, mapSea},
+            {warnInk, railOver}, {accent, railOver}, {signInk, railSignFace}, {signEdited, railSignFace}, {hudEdited, hudFace}, {hudMark, hudFace}, {mapPlace, mapLand}, {mapPlace, mapSea}, {pageInk, bundledTint}, {pageMuted, bundledTint},
         };
     }
 
     /** Every control drawn without text with the colour behind it, in the current mode: {foreground, background}; each needs CONTROL_CONTRAST_MIN. */
     static int[][] controlPairs() {
         return new int[][] {{control, surface}, {control, pageBg}, {control, pageUnderMark()}, {pageInk, control}, {chevronInk, chevronHalo},
-            {folderLine, surface}, {folderLine, pageBg}, {sliderDefault, surface}, {sliderDefault, pageBg}};
+            {folderLine, surface}, {folderLine, pageBg}, {sliderDefault, surface}, {sliderDefault, pageBg},
+            {bundledEdge, bundledTint}, {accent, bundledTint}};
     }
 }

@@ -280,6 +280,8 @@ public final class ProbeTests {
                 () -> TripReadTests.runAll(probeDir));
         run("overlimit blink K1-K34, A1-A16: the HUD double blink's schedule, the chime lock, the floor, the levels, the Preview, the setting and its wiring (designer-01 K rows, refuter-02 A rows)",
                 () -> com.zkerhub.link.app.DoubleBlinkTests.runAll(probeDir));
+        run("offline multi-region maps & in-app GitHub APK updater: sparse MapGeometry, MiniJson, PackMeta, RegionSelector, PackStore, GitHubClient, AppUpdater, ApkFileProvider",
+                () -> com.zkerhub.link.app.OfflineMapsAndUpdaterTests.runAll(probeDir));
         run("owner list 1207 a-h: the d / e badge, the double blink speed, the joined tab line, the card gear, the HUD / Screen switch, the turn signal defaults, the chevron march, the limit change preview (designer-01 Q rows, refuter-02 W rows)",
                 () -> com.zkerhub.link.app.OwnerListTests.runAll(probeDir));
         run("home cards HC1-HC16, A1-A20: the Charging card's places, the pills' states, big or small, the chart, the figures, the Sign page's group",
@@ -290,6 +292,28 @@ public final class ProbeTests {
                 () -> com.zkerhub.link.app.HudBsmTests.runAll(probeDir));
         run("about credits (release): every NOTICE source is on the About page, the short credits name OSM and the datasets, Licence, Safety and Not affiliated cards",
                 () -> com.zkerhub.link.app.AboutCreditsTests.runAll(probeDir));
+        run("1.1.1: the test builds switch, the bundled map's parts, the edit list states, credits and version (release-1-1-1 brief 03)",
+                () -> com.zkerhub.link.app.Update111Tests.runAll(probeDir));
+        run("1.1.2: Gear tones and the Display pages at full width, the gear tabs, the Layout page's arrangement, one changelog entry (release-1-1-1 briefs 49, 51, 52)",
+                () -> com.zkerhub.link.app.DisplayWideTests.runAll(probeDir));
+        run("build 1010102: a map without speed cameras, words without regions, the Disable guard, the same camera file again (release-1-1-1 brief 44)",
+                () -> com.zkerhub.link.app.NoCamerasTests.runAll(probeDir));
+        run("superseded downloads: a broken or older Singapore or Peninsular Malaysia pack is not used over the bundled map (release-1-1-1 brief 13)",
+                () -> com.zkerhub.link.app.SupersededTests.runAll(probeDir));
+        run("emulator finds: edit texts whole, repaint on return, one number format, no repeated region name (release-1-1-1 brief 15)",
+                () -> com.zkerhub.link.app.Emulator15Tests.runAll(probeDir));
+        run("the Undo bar of Map and corrections stays away once its time is over (R52, release-1-1-1 brief 20)",
+                () -> com.zkerhub.link.app.UndoShowTests.runAll(probeDir));
+        run("no map is read or waited for on the main thread (R61, release-1-1-1 brief 31)",
+                () -> com.zkerhub.link.app.MapOffMainTests.runAll(probeDir));
+        run("the loading text of Map and corrections and the build count (R62 to R64, release-1-1-1 briefs 33, 34)",
+                () -> com.zkerhub.link.app.LoadingBuildTests.runAll(probeDir));
+        run("review of the map reading: listeners, a switched-off map, memory, the source line, the stored choice (R66, release-1-1-1 brief 36)",
+                () -> com.zkerhub.link.app.Rework36Tests.runAll(probeDir));
+        run("the Maps page's layout (R67, R68, release-1-1-1 brief 38)",
+                () -> com.zkerhub.link.app.Maps38Tests.runAll(probeDir));
+        run("the last fixes of 1010101 (R70, release-1-1-1 brief 41)",
+                () -> com.zkerhub.link.app.Last41Tests.runAll(probeDir));
         System.out.println();
         System.out.println(passed + " passed, " + failures.size() + " failed");
         for (String f : failures) {
@@ -2348,7 +2372,8 @@ public final class ProbeTests {
             perms.add(pm.group(1));
         }
         Set<String> expectedPerms = new TreeSet<>(Arrays.asList("android.permission.ACCESS_NETWORK_STATE", "android.permission.CAMERA",
-                "android.permission.FOREGROUND_SERVICE", "android.permission.QUERY_ALL_PACKAGES",
+                "android.permission.FOREGROUND_SERVICE", "android.permission.INTERNET",
+                "android.permission.QUERY_ALL_PACKAGES", "android.permission.REQUEST_INSTALL_PACKAGES",
                 "android.permission.ACCESS_FINE_LOCATION",
                 "android.permission.ACCESS_COARSE_LOCATION", "android.permission.SYSTEM_ALERT_WINDOW"));
         eq(expectedPerms, perms);
@@ -2375,10 +2400,13 @@ public final class ProbeTests {
         check(launcher.find() && launcher.group(1).equals("com.zkerhub.link.app.SpeedLimitActivity"), "the one LAUNCHER is SpeedLimitActivity");
         check(m.contains("android:label=\"Zker Hub Link\""), "the application label is Zker Hub Link");
         check(Pattern.compile("<activity android:name=\"com\\.zkerhub\\.link\\.readings\\.MainActivity\"[^>]*android:exported=\"true\"").matcher(m).find(), "MainActivity stays exported");
-        for (String part : new String[] {"<receiver","<provider", "BOOT_COMPLETED", "android:persistent",
+        for (String part : new String[] {"<receiver", "BOOT_COMPLETED", "android:persistent",
                 "sharedUserId", "<uses-permission-sdk"}) {
             check(!m.contains(part), "manifest must not contain " + part);
         }
+        eq(1, count(m, "<provider"));
+        check(Pattern.compile("<provider\\b[^>]*android:name=\"com\\.zkerhub\\.link\\.app\\.ApkFileProvider\"[^>]*android:exported=\"false\"[^>]*android:grantUriPermissions=\"true\"",
+                Pattern.DOTALL).matcher(m).find(), "only ApkFileProvider is declared, unexported, with grantUriPermissions");
         check(m.contains("android:allowBackup=\"false\"") && m.contains("android:usesCleartextTraffic=\"false\""), "backup and cleartext off");
         check(!m.contains("android:debuggable=\"true\""), "manifest must not hardcode debuggable=true");
         Set<String> queried = new HashSet<>();
@@ -4840,6 +4868,8 @@ public final class ProbeTests {
     }
     /** The only app files with an exemption, by exact path at the package root. */
     static final String APP_NET_FILE = "TomTomClient.java";
+    static final String APP_GITHUB_FILE = "GitHubClient.java";
+    static final String APP_APK_PROVIDER_FILE = "ApkFileProvider.java";
     static final String APP_SERVICE_FILE = "DriveService.java";
     /** The two files that may start a foreground service, each for itself (C2, C5). */
     static final Set<String> APP_FOREGROUND_FILES = new HashSet<>(Arrays.asList("DriveService.java", "ChargeService.java"));
@@ -4941,18 +4971,26 @@ public final class ProbeTests {
             }
             Matcher m = Pattern.compile("(?i)\"http[^\"]*").matcher(c);
             while (m.find()) {
-                if (!name.equals(APP_NET_FILE) || !m.group().startsWith("\"https://api.tomtom.com/")) {
-                    issues.add(name + " has a URL outside https://api.tomtom.com/ in TomTomClient: " + m.group());
+                String u = m.group();
+                boolean okTomTom = name.equals(APP_NET_FILE) && u.startsWith("\"https://api.tomtom.com/");
+                boolean okGitHub = name.equals(APP_GITHUB_FILE)
+                        && (u.equals("\"https")
+                        || u.startsWith("\"https://github.com/") || u.startsWith("\"https://api.github.com/")
+                        || u.startsWith("\"https://raw.githubusercontent.com/")
+                        || u.startsWith("\"https://objects.githubusercontent.com/")
+                        || u.startsWith("\"https://release-assets.githubusercontent.com/"));
+                if (!okTomTom && !okGitHub) {
+                    issues.add(name + " has a URL outside allowed hosts: " + u);
                 }
             }
-            if (!name.equals(APP_NET_FILE)) {
+            if (!name.equals(APP_NET_FILE) && !name.equals(APP_GITHUB_FILE)) {
                 for (String w : APP_NETWORK) {
                     if (c.contains(w)) {
-                        issues.add(name + " uses network class " + w + " outside TomTomClient");
+                        issues.add(name + " uses network class " + w + " outside TomTomClient/GitHubClient");
                     }
                 }
                 if (APP_URL_CTOR.matcher(c).find()) {
-                    issues.add(name + " builds a URL outside TomTomClient");
+                    issues.add(name + " builds a URL outside TomTomClient/GitHubClient");
                 }
             }
             if (!APP_FOREGROUND_FILES.contains(name) && c.contains("startForeground")) {
@@ -5176,6 +5214,7 @@ public final class ProbeTests {
         APP_NON_UI.put("SettingsCodec", "stored keys and the parse of stored values: no looks");
         APP_NON_UI.put("Options", "the non-engine settings: their ranges and defaults, no looks");
         APP_NON_UI.put("Looks", "stored warning looks and saved looks: the text format, the five-look limit and the seeded looks, no drawing");
+        APP_NON_UI.put("WarningLook", "immutable warning-look value object and its option enums: no drawing");
         APP_NON_UI.put("Applies", "which dependent Settings rows apply: the row ids of a page are enum values and the rules count nothing on a screen");
         APP_NON_UI.put("SectionKeys", "the stored keys each Settings page owns: its table sizes count keys, they are not sizes on a screen");
         APP_NON_UI.put("AppKeys", "generated by build.sh");
@@ -5198,6 +5237,7 @@ public final class ProbeTests {
         APP_NON_UI.put("QuickItems", "the 13 quick-button items: volume and margin steps, item counts and list sizes are rules, not looks");
         APP_NON_UI.put("EditStore", "the owner's corrections: limit range 5 to 150, step 5, the cap of 2000 edits and the file format");
         APP_NON_UI.put("MetricsLog", "the developer metrics log: the 20 kept and the digits of a printed number, no look");
+        APP_NON_UI.put("StorageInfo", "developer storage and cache size helper: byte units and depth cap, no look");
         APP_NON_UI.put("Corrections", "stretches under a tap, road search and the cap on its results: rules on map data, no looks");
         APP_NON_UI.put("MapGeometry", "map lines from the map file: projection, level tolerances in metres and limit colour groups");
         APP_NON_UI.put("WizardModel", "the guided setup's rules: step order, bit marks, the demo speeds and chime schedule are rules, not looks");
@@ -5205,6 +5245,14 @@ public final class ProbeTests {
         APP_NON_UI.put("Changelog", "parser of the bundled changelog file: read buffer size and version digit counts are rules, not looks");
         APP_NON_UI.put("MapViewport", "map zoom limits and the tap radius in metres: the maths of what a tap means, no looks");
         APP_NON_UI.put("MapBackground", "the country background file reader: file-format varints, the thinning distances in metres and the Latin-script ranges, no looks");
+        APP_NON_UI.put("MiniJson", "pure-Java JSON parser for map manifests and GitHub release metadata: parser states and escapes, no looks");
+        APP_NON_UI.put("PackMeta", "offline map pack metadata and geographic bounds: coordinates and byte counts, no looks");
+        APP_NON_UI.put("RegionSelector", "GPS-based regional map pack selector with border hysteresis: distances in metres, no looks");
+        APP_NON_UI.put("PackStore", "offline map pack storage, safe unzip and atomic swap: byte caps and file I/O, no looks");
+        APP_NON_UI.put("MapCache", "shared active map and camera pack holder across DriveService and Map Editor: no looks");
+        APP_NON_UI.put("GitHubClient", "HTTPS-only GitHub download client with host allowlist and SHA-256 verification: timeouts and byte caps, no looks");
+        APP_NON_UI.put("AppUpdater", "GitHub Releases APK version parser, release notes aggregator and verified downloader: semver and byte caps, no looks");
+        APP_NON_UI.put("ApkFileProvider", "read-only ContentProvider serving the single verified update APK to Android's package installer: no looks");
     }
     /** The only numbers a UI class may write: ints -1 to 8, floats and doubles 0, 0.5, 1, 2 and -1, longs 0 and 1. */
     private static final Set<Double> APP_UI_REALS = new HashSet<>(Arrays.asList(0.0, 0.5, 1.0, 2.0, -1.0));

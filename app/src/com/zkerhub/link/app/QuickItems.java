@@ -22,7 +22,7 @@ final class QuickItems {
         // The Power bar and Turn signals tabs' items (quick-hub Q1, Q5): after HIDE, so every stored slot value keeps its meaning
         FLOAT_BAR("Floating bar"), HUD_BAR("HUD bar"), POWER_LOOK("Power bar look"), MINIMIZE("Minimize bar"),
         POWER_PAGE("Open Power bar settings"), HUD_SIGNALS("HUD signals"), SIGNAL_LOOK("Signal look"), TURN_PAGE("Open Turn signals settings"),
-        MARK_CAMERA("Mark camera");
+        MARK_CAMERA("Mark camera"), EDGE_WARNING("Edge warning");
 
         final String label;
 
@@ -110,9 +110,9 @@ final class QuickItems {
         return new Item[] {Item.CHIME, Item.SOUND, Item.VOLUME, Item.VISUAL, Item.LOOK, Item.HUD_SOURCE, Item.MARGIN, Item.SNOOZE};
     }
 
-    /** The one validity rule for a stored slot value: any of the twelve Sign items or Mark camera. Empty (-1), Hide everything and other tab items are not valid. */
+    /** The one validity rule for a stored slot value: any of the twelve Sign items, Mark camera or Edge warning. Empty (-1), Hide everything and other tab items are not valid. */
     static boolean valid(int slot) {
-        return (slot >= 0 && slot < SLOT_ITEMS) || slot == Item.MARK_CAMERA.ordinal();
+        return (slot >= 0 && slot < SLOT_ITEMS) || slot == Item.MARK_CAMERA.ordinal() || slot == Item.EDGE_WARNING.ordinal();
     }
 
     /** What Settings shows for a stored slot value: the item's name, or Empty for an empty or unknown value. */
@@ -133,14 +133,15 @@ final class QuickItems {
         return out.toArray(new Item[0]);
     }
 
-    /** All selectable slot values for the Quick button dropdown: Empty (-1), the 12 Sign items, and Mark camera. */
+    /** All selectable slot values for the Quick button dropdown: Empty (-1), the 12 Sign items, Mark camera, and Edge warning. */
     static int[] slotOptions() {
-        int[] order = new int[SLOT_ITEMS + 2];
+        int[] order = new int[SLOT_ITEMS + 3];
         order[0] = -1;
         for (int i = 0; i < SLOT_ITEMS; i++) {
             order[i + 1] = i;
         }
         order[SLOT_ITEMS + 1] = Item.MARK_CAMERA.ordinal();
+        order[SLOT_ITEMS + 2] = Item.EDGE_WARNING.ordinal();
         return order;
     }
 
@@ -166,12 +167,7 @@ final class QuickItems {
      * (-1), then round to the first item again.
      */
     static int next(int[] slots, int slot) {
-        int[] order = new int[SLOT_ITEMS + 2];
-        order[0] = -1;
-        for (int i = 0; i < SLOT_ITEMS; i++) {
-            order[i + 1] = i;
-        }
-        order[SLOT_ITEMS + 1] = Item.MARK_CAMERA.ordinal();
+        int[] order = slotOptions();
         Set<Integer> used = new HashSet<>();
         for (int i = 0; i < slots.length; i++) {
             if (i != slot && valid(slots[i])) {
@@ -231,6 +227,8 @@ final class QuickItems {
                 return SettingsCodec.bool(store.snapshot(), SettingsCodec.POWER_MINI, false);
             case HUD_SIGNALS:
                 return SettingsCodec.bool(store.snapshot(), SettingsCodec.HUD_SIGNALS, true);
+            case EDGE_WARNING:
+                return edgeOn(store);
             default:
                 return false;
         }
@@ -239,6 +237,12 @@ final class QuickItems {
     /** The one "visual warning off" (U27f): the session's switch is off, or the stored Visual switch is. The rail icon, the Off line, the panel and the engine all ask this. */
     static boolean visualOff(Store store, QuickSession session) {
         return session.visualOff() || !SettingsCodec.bool(store.snapshot(), SettingsCodec.WARN_VISUAL, true);
+    }
+
+    /** True when the speed limit edge visual warning is on for the screen or HUD. */
+    private static boolean edgeOn(Store store) {
+        Map<String, Object> snap = store.snapshot();
+        return Looks.screen(snap).edge || Looks.hud(snap).edge;
     }
 
     /** The floating bar is on in Settings and has not been closed for this drive. */
@@ -305,6 +309,8 @@ final class QuickItems {
                 return "Signal look: " + Theme.SIGNAL_LOOK_NAMES[SignalLook.look(store.snapshot())];
             case MARK_CAMERA:
                 return "Mark camera";
+            case EDGE_WARNING:
+                return "Edge warning: " + onOff(edgeOn(store));
             default:
                 return session.hidden() ? "Hidden: tap to show" : "Hide everything";
         }
@@ -398,6 +404,8 @@ final class QuickItems {
                 return open("Opening Turn signals settings", SettingsPages.TURN);
             case MARK_CAMERA:
                 return markCamera(session);
+            case EDGE_WARNING:
+                return edgeWarning(store);
             default:
                 return hide(session);
         }
@@ -545,6 +553,20 @@ final class QuickItems {
                 cam.undoLastMark();
             }
         });
+    }
+
+    /** Toggles the speed limit edge visual warning off/on on both screen and HUD while keeping all other edge settings intact. */
+    private static Tap edgeWarning(Store store) {
+        Map<String, Object> snap = store.snapshot();
+        WarningLook screen = Looks.screen(snap);
+        WarningLook hud = Looks.hud(snap);
+        boolean next = !(screen.edge || hud.edge);
+        Map<String, Object> prev = before(store, SettingsCodec.LOOK_SCREEN, SettingsCodec.LOOK_HUD);
+        Map<String, Object> writes = new HashMap<>();
+        writes.put(SettingsCodec.LOOK_SCREEN, Looks.encode(screen.toBuilder().edge(next).build()));
+        writes.put(SettingsCodec.LOOK_HUD, Looks.encode(hud.toBuilder().edge(next).build()));
+        store.restore(writes);
+        return stored("Edge warning: " + onOff(next), prev);
     }
 
     private static Tap hide(final QuickSession session) {

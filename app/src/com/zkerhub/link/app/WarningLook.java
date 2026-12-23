@@ -35,7 +35,7 @@ final class WarningLook {
 
     /** The edge colour, in the order of {@link Theme#EDGE_DAY}. */
     enum EdgeColour {
-        RED, ORANGE, AMBER, YELLOW, MAGENTA, BLUE, WHITE
+        RED, ORANGE, AMBER, YELLOW, GREEN, BLUE, INDIGO, VIOLET, MAGENTA, WHITE, POLICE
     }
 
     static final WarningLook DEFAULT = new Builder().build();

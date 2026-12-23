@@ -35,6 +35,20 @@ final class CameraPage {
     private final Widgets widgets;
     private final ChimePlayer player;
     private CameraSpeaker speaker;
+    private TextView sourcesText;
+    private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+    /** Drawn again when a map read ends, while the page is in use. */
+    private final MapWatch watch = new MapWatch(new Runnable() {
+        @Override
+        public void run() {
+            refresh();
+        }
+    }, new MapWatch.Main() {
+        @Override
+        public void post(Runnable r) {
+            main.post(r);
+        }
+    });
     private TextView statusLine;
     private TextView actionNote;
     private TextView testBtn;
@@ -72,7 +86,7 @@ final class CameraPage {
         LinearLayout right = Ui.column(context);
 
         left.addView(widgets.toggle("Speed cameras",
-                "Alert ahead of fixed, red-light, mobile and saved cameras (offline Singapore and Peninsular Malaysia dataset)",
+                "Alert ahead of fixed, red-light, mobile and saved cameras (offline, from the map in use)",
                 SettingsCodec.CAM_ON, new Widgets.Value() {
                     @Override
                     public long get() {
@@ -258,11 +272,10 @@ final class CameraPage {
         right.addView(camRow(widgets.wide("Muted cameras", "Cameras muted from the rail — tap Unmute to restore alerts", mutedWrap)), Ui.cardBelow(context, -1));
 
         // Dataset sources, staleness notice and open-data credit (S126b item 7)
-        String src = CameraData.sourcesLine(context);
         LinearLayout creditBox = Ui.column(context);
-        if (!src.isEmpty()) {
-            creditBox.addView(Ui.text(context, src, false, true));
-        }
+        sourcesText = Ui.text(context, "", false, true);
+        Ui.say(sourcesText, CameraData.sourcesLine(context));
+        creditBox.addView(sourcesText);
         creditBox.addView(Ui.text(context, AboutCredits.SHORT, false, true),
                 Ui.below(context, -1));
         right.addView(widgets.wide("Camera dataset", "", creditBox), Ui.cardBelow(context, -1));
@@ -392,10 +405,14 @@ final class CameraPage {
     }
 
     void refresh() {
+        watch.open();
         List<CameraStore.UserCamera> users = prefs.camUsers();
         Set<Long> muted = prefs.camMuted();
         if (statusLine != null) {
             statusLine.setText(CameraData.statusLine(context, users.size(), muted.size()));
+        }
+        if (sourcesText != null) {
+            Ui.say(sourcesText, CameraData.sourcesLine(context));
         }
         if (testBtn != null) {
             testBtn.setText(testing ? "Stop test" : "Test camera alert");
@@ -453,7 +470,7 @@ final class CameraPage {
 
     private View buildLookSampleView() {
         final float density = context.getResources().getDisplayMetrics().density;
-        final CameraBadgeDraw draw = new CameraBadgeDraw();
+        final CameraBadgeDraw draw = new CameraBadgeDraw(false);
         final float[] dummyRect = new float[4];
         final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Paint signFace = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -690,6 +707,7 @@ final class CameraPage {
     }
 
     void stop() {
+        watch.close();
         endTest();
         if (speaker != null) {
             speaker.release();

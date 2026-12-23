@@ -1157,7 +1157,7 @@ public final class GearToneTests {
         check(!probeAllow("setStreamVolume"), "setStreamVolume is nowhere in the app allowlist");
         // The allowlist and the permissions are what they were: the gear tones call nothing new
         String manifest = new String(java.nio.file.Files.readAllBytes(probeDir.resolve("AndroidManifest.xml")), java.nio.charset.StandardCharsets.UTF_8);
-        eq(7, count(manifest, "<uses-permission"));
+        eq(9, count(manifest, "<uses-permission"));
         check(!manifest.contains("WAKE_LOCK") && !manifest.contains("MODIFY_AUDIO") && !manifest.contains("RECORD_AUDIO") && !manifest.contains("BLUETOOTH"),
                 "no new permission");
         // The page and its keys are in their tables
@@ -1381,7 +1381,7 @@ public final class GearToneTests {
         eq(SettingsPages.FEATURE_GEAR, SettingsPages.featureOf(SettingsPages.GEAR));
         eq(1, SettingsPages.FEATURES[SettingsPages.FEATURE_GEAR].pages.length);
         check(SettingsPages.hasMenu(SettingsPages.FEATURE_GEAR), "every feature tab keeps the side menu");
-        eq(7, SettingsPages.FEATURES[SettingsPages.FEATURE_SPEED].pages.length);
+        eq(8, SettingsPages.FEATURES[SettingsPages.FEATURE_SPEED].pages.length);
         for (int p : SettingsPages.FEATURES[SettingsPages.FEATURE_SPEED].pages) {
             check(p != SettingsPages.GEAR, "Speed limit's menu has no Gear tones");
         }

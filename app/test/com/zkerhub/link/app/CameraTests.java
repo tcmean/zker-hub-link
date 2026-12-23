@@ -134,7 +134,7 @@ public final class CameraTests {
         failures.clear();
         run("J1 attack 1: bad CRC, version, size, no records, magic, truncated, bad record are refused with a reason", CameraTests::refused);
         run("J1: a good file parses and keeps every field", CameraTests::parsesGood);
-        run("J1: the shipped file: 538 records, types, dates, sorted, unique ids", CameraTests::shippedFile);
+        run("J1: the shipped file: 547 records, types, dates, sorted, unique ids", CameraTests::shippedFile);
         run("J2: a lookup reads a few records, not the file, and takes under 1 ms", CameraTests::searchCost);
         run("J3: ahead, in tolerance and corridor, within the trigger: marked, distance rounded to the step", CameraTests::marked);
         run("J3: the shipped file: 100 m before a real camera it is ahead", CameraTests::shippedAhead);
@@ -239,7 +239,7 @@ public final class CameraTests {
     private static void shippedFile() throws IOException {
         byte[] bytes = Files.readAllBytes(probeDir.resolve("res/raw/sg_cameras.bin"));
         CameraFile f = CameraFile.load(new java.io.ByteArrayInputStream(bytes));
-        check(f.count() == 538, "538 records, got " + f.count());
+        check(f.count() == 547, "547 records, got " + f.count());
         int fixed = 0;
         int mobile = 0;
         int red = 0;
@@ -253,9 +253,9 @@ public final class CameraTests {
             ids.add(f.id(i));
             check(i == 0 || f.latE6(i) >= f.latE6(i - 1), "sorted by latitude at " + i);
         }
-        check(fixed == 425 && mobile == 8 && red == 105, "types 425/8/105, got " + fixed + "/" + mobile + "/" + red);
-        check(unknown == 349, "349 unknown bearings, got " + unknown);
-        check(ids.size() == 538, "ids unique");
+        check(fixed == 433 && mobile == 8 && red == 106, "types 433/8/106, got " + fixed + "/" + mobile + "/" + red);
+        check(unknown == 360, "360 unknown bearings, got " + unknown);
+        check(ids.size() == 547, "ids unique");
         check(f.speedListDate() == 20240606 && f.buildDate() > 20260000, "dates read: " + f.buildDate() + " " + f.speedListDate());
     }
 
@@ -855,7 +855,9 @@ public final class CameraTests {
 
         // Quick button dropdown slotOptions & pick (with clean swap when picking an item already in another slot)
         int[] opts = QuickItems.slotOptions();
-        check(opts.length == QuickItems.SLOT_ITEMS + 2 && opts[0] == -1 && opts[opts.length - 1] == markOrd, "slotOptions lists Empty, 12 Sign items, and Mark camera");
+        int edgeOrd = QuickItems.Item.EDGE_WARNING.ordinal();
+        check(opts.length == QuickItems.SLOT_ITEMS + 3 && opts[0] == -1 && opts[opts.length - 2] == markOrd && opts[opts.length - 1] == edgeOrd,
+                "slotOptions lists Empty, 12 Sign items, Mark camera, and Edge warning");
         int[] pickSlots = {0, 1, 2, 3, 4, 5, 6, 7};
         QuickItems.pick(pickSlots, 0, markOrd);
         check(pickSlots[0] == markOrd, "pick assigns Mark camera directly");

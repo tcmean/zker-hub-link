@@ -386,7 +386,8 @@ public final class HomeTests {
         String refresh = member("SpeedLimitActivity", "private void refresh()");
         check(refresh.contains("centreSwitch.set(centreShown());") && refresh.contains("powerHudSwitch.set(settingOn(SettingsCodec.POWER_HUD));")
                 && refresh.contains("signalsSwitch.set(settingOn(SettingsCodec.HUD_SIGNALS));")
-                && refresh.contains("SettingsPages.powerStatus(centreShown(),settingOn(SettingsCodec.POWER_HUD))"), "each switch shows its own key");
+                && refresh.contains("SettingsPages.powerStatus(pLook.screenLook,pLook.hudLook)")
+                && refresh.contains("SettingsPages.signalStatus(SignalLook.look(snap))"), "each switch shows its own key and style");
         // the keys are the ones the quick panel flips, with the same default (on)
         String quick = flat(code("QuickItems"));
         check(quick.contains("returntoggle(store,SettingsCodec.POWER_HUD,on(item,store,session),\"HUDbar\");") && quick.contains("returntoggle(store,SettingsCodec.HUD_SIGNALS,on(item,store,session),\"HUDsignals\");")
@@ -547,7 +548,7 @@ public final class HomeTests {
         // the real stored values: each default is on, each key is its own, and a change of one leaves the other three
         WizardTests.Store store = new WizardTests.Store();
         AppPrefs prefs = new AppPrefs(store);
-        check(prefs.slScreen() && prefs.warnVisual() && prefs.hudOn() && !prefs.chimeOn(), "Screen, Visual and HUD are on by default, Chime is off (the engine's default)");
+        check(prefs.slScreen() && prefs.warnVisual() && prefs.hudOn() && prefs.chimeOn(), "Screen, Visual, HUD and Chime are on by default");
         prefs.setChimeOn(true);
         eq("sl_screen", SettingsCodec.SL_SCREEN);
         eq("warn_visual", SettingsCodec.WARN_VISUAL);
@@ -572,8 +573,8 @@ public final class HomeTests {
         check(speed.contains("warnOff=label(card,\"Over-limitwarningoffinSettings\",false,true);"), "the warning-off line");
         check(refresh.contains("prefs.settings().masterOn?android.view.View.GONE:android.view.View.VISIBLE;"), "the line shows only while the master is off");
         // J9, J15: Settings with Map in one row; Allow location with its note in one row
-        check(speed.contains("ChoiceRowdrive=buttons(card);button(drive,\"Mapandcorrections\"") && speed.contains("allowRow.addView(Ui.text(this,\"Locationnotallowed\",false,true),Ui.wrap(this,true));"), "the map alone in its row (the settings icon is the head row's), and Allow location with its note");
-        check(refresh.contains("show(location,\"Location:allowed\");") && refresh.contains("location.setVisibility(locationLine)"), "the allowed line shows only while allowed");
+        check(speed.contains("ChoiceRowdrive=buttons(card);button(drive,\"Mapandcorrections\"") && speed.contains("besideAllow=Ui.text(this,\"\",false,true);allowRow.addView(besideAllow,Ui.wrap(this,true));"), "the map alone in its row (the settings icon is the head row's), and Allow location with its note");
+        check(refresh.contains("Stringpermissions=HomeCards.permissionLine(granted,internet);show(location,permissions);") && refresh.contains("location.setVisibility(locationLine)"), "the allowed line shows only while allowed");
     }
 
     static void u27Gear() throws Exception {

@@ -7,6 +7,26 @@ package com.zkerhub.link.app;
  * through the four measured windows, so what is tested is what is drawn. Everything is dp; pure Java.
  */
 final class MapLayout {
+    /** Whether the editor may open a pack: one that is listed. A map that is switched off is not. */
+    static boolean opens(java.util.List<PackMeta> maps, String id) {
+        for (PackMeta p : maps) {
+            if (p.id.equals(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The loading text of Map and corrections: with the map's name where the list has it (R62). */
+    static String loading(java.util.List<PackMeta> maps, String id) {
+        for (PackMeta p : maps) {
+            if (p.id.equals(id)) {
+                return "Loading… " + p.name;
+            }
+        }
+        return "Loading…";
+    }
+
     private MapLayout() {
     }
 

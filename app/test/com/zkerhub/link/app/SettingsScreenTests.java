@@ -178,7 +178,7 @@ public final class SettingsScreenTests {
     static void pageOrder() throws Exception {
         String[] names = (String[]) field("SettingsPages", "NAMES");
         // The pages by feature (SS1, SS2): Speed limit, Power bar, Turn signals, Gear tones, Display, App; three of them are called HUD
-        eq(Arrays.asList("Sources", "Over-limit", "Sign", "Edge", "Chime", "HUD", "Look", "Screen", "HUD", "Turn signals", "HUD", "Layout", "Rail", "Quick button", "About", "Gear tones", "Charging", "Sprint", "Blind spot", "Cameras"),
+        eq(Arrays.asList("Sources", "Over-limit", "Sign", "Edge", "Chime", "HUD", "Look", "Screen", "HUD", "Turn signals", "HUD", "Layout", "Rail", "Quick button", "About", "Gear tones", "Charging", "Sprint", "Blind spot", "Cameras", "Maps"),
                 Arrays.asList(names));
         String page = code("SettingsActivity");
         check(page.contains("SettingsPages.NAMES"), "the nav is built from the one list of names");
@@ -188,7 +188,7 @@ public final class SettingsScreenTests {
             {"Chime", "CHIME", "chime();"}, {"HUD", "SPEED_HUD", "hud.build(page)"}, {"Look", "POWER_LOOK", "powerLook();"}, {"Screen", "POWER_SCREEN", "powerScreen();"},
             {"HUD", "POWER_HUD", "powerHud();"}, {"Turn signals", "TURN", "turn.build()"}, {"HUD", "DISPLAY_HUD", "hud.build(page)"},
             {"Layout", "LAYOUT", "layout.build()"}, {"Rail", "RAIL", "rail();"}, {"Quick button", "QUICK", "quick();"}, {"About", "ABOUT", "about();"},
-            {"Gear tones", "GEAR", "gearTones();"}, {"Charging", "CHARGING", "charging();"}, {"Sprint", "SPRINT", "sprint();"}, {"Blind spot", "BLIND_SPOT", "bsm.build()"}, {"Cameras", "CAMERAS", "cam.build("}};
+            {"Gear tones", "GEAR", "gearTones();"}, {"Charging", "CHARGING", "charging();"}, {"Sprint", "SPRINT", "sprint();"}, {"Blind spot", "BLIND_SPOT", "bsm.build()"}, {"Cameras", "CAMERAS", "cam.build("}, {"Maps", "MAPS", "maps.build("}};
         eq(names.length, pages.length);
         String open = page.substring(page.indexOf("private void open(int index)"));
         open = open.substring(0, open.indexOf("visual.showTiles();"));
@@ -474,7 +474,7 @@ public final class SettingsScreenTests {
                 SettingsCodec.QUICK_SLOT_7)), keys(at("Quick button")));
         eq(new HashSet<>(Arrays.asList(SettingsCodec.HUD_CAR_BLOCKAGE)), keys(SettingsPages.LAYOUT));   // the Layout page has its own Reset area (S129); its section Reset puts the Car blockage switch back (L4)
         // Speed limit > HUD resets the sign's switch and size, not its place (SS3); Display > HUD resets the visible area
-        eq(new HashSet<>(Arrays.asList(SettingsCodec.HUD_ON, SettingsCodec.HUD_SIZE, SettingsCodec.SIGN_OP_HUD, SettingsCodec.SIGN_NOLIMIT_HUD, SettingsCodec.SIGN_FADE_NOT_HUD,
+        eq(new HashSet<>(Arrays.asList(SettingsCodec.HUD_ON, SettingsCodec.HUD_SIZE, SettingsCodec.SIGN_OP_HUD, SettingsCodec.HUD_SIGN_WHITE, SettingsCodec.SIGN_NOLIMIT_HUD, SettingsCodec.SIGN_FADE_NOT_HUD,
                 SettingsCodec.SIGN_FADE_NOT_PCT_HUD, SettingsCodec.SIGN_FADE_NOT_S_HUD, SettingsCodec.SIGN_FADE_SAME_HUD, SettingsCodec.SIGN_FADE_SAME_PCT_HUD, SettingsCodec.SIGN_FADE_SAME_S_HUD)), keys(SettingsPages.SPEED_HUD));
         eq(new HashSet<>(Arrays.asList(SettingsCodec.HUD_INSET_LEFT, SettingsCodec.HUD_INSET_TOP, SettingsCodec.HUD_INSET_RIGHT, SettingsCodec.HUD_INSET_BOTTOM, SettingsCodec.HUD_AREA_FULL)),
                 keys(SettingsPages.DISPLAY_HUD));
@@ -1588,7 +1588,11 @@ public final class SettingsScreenTests {
         // charging-page 10: plus one comment line and three entries (ValueAnimator#areAnimatorsEnabled, for "remove animations", and LayoutParams#bottomMargin, the "i" button), 702
         // charging-page 36: plus one entry (ViewConfiguration#getDoubleTapTimeout, the quick button's double tap), 703
         // day/night density fix + HUD rear car icon drawable: +1 DisplayMetrics#scaledDensity, +3 Context#getDrawable / Drawable#draw / Drawable#setBounds, 707
-        eq(707, count(allow, "\n"));
+        // offline-maps & in-app-updater: +1 comment and 31 entries (zip pack extraction, SHA-256, Handler#post, ApkFileProvider, PackageManager#canRequestPackageInstalls), 739
+        // release-1-1-1: plus one comment line and ListView#dispatchTouchEvent (the edit list's touch), 741
+        // release-1-1-1 rework 08: plus one comment line, ActivityManager#getMemoryClass and Debug#getRuntimeStat (the room for another map), 744
+        // release-1-1-1 brief 31: a blank line, two comment lines, Looper#isCurrentThread and WeakReference (made and read), 750
+        eq(750, count(allow, "\n"));
         eq(1, count(allow, "\nandroid/view/Display#getFlags\n"));
         eq(1, count(allow, "\nandroid/app/Activity#getSystemService\n"));
         check(!allow.replaceAll("(?m)^#.*$", "").toLowerCase().contains("kill"), "a kill member on the allowlist");
@@ -2006,7 +2010,7 @@ public final class SettingsScreenTests {
 
     static void frameGroupsAndPreview() throws Exception {
         String act = bare("SettingsActivity");
-        eq(10, count(act, "join(widgets."));   // GPS fallback and its Switch to GPS after, margin, the Rising volume card, joinWhen, the quick items (one in a loop), the Pedals group, the two About developer switches
+        eq(11, count(act, "join(widgets."));   // GPS fallback and its Switch to GPS after, margin, the Rising volume card, joinWhen, the quick items (one in a loop), the Pedals group, the three About developer switches
         check(count(code("SettingsActivity"), "join(widgets.dependent(widgets.sliderCard(\"Rising volume\"") == 1 && code("SettingsActivity").indexOf("widgets.spec(\"Full at +\"") > code("SettingsActivity").indexOf("join(widgets.dependent(widgets.sliderCard(\"Rising volume\""),
                 "the Rising volume card, with its three sliders, follows its switch");
         check(PageFrame.hasPreview(at("Sign")) && PageFrame.hasPreview(at("Edge")) && PageFrame.hasPreview(SettingsPages.RAIL) && PageFrame.hasPreview(SettingsPages.SPEED_HUD),
@@ -2390,7 +2394,7 @@ public final class SettingsScreenTests {
         // Only the loose lines wrap (the Now line, the delete row, the save note, the HUD warning note and the tabs; the saved looks cards and the panel fill), so a page cannot grow a wrap-width card unseen
         eq(5, count(visual, "Ui.below(context, Theme.WINDOW_WRAP)"));
         eq(4, count(bare("HudPage"), "Ui.below(context, Theme.WINDOW_WRAP)"));   // Speed limit > HUD: the note and the too-large line; Display > HUD: the Now line and the note
-        eq(8, count(bare("LayoutPage"), "Ui.below(context, Theme.WINDOW_WRAP)"));   // tools moved into a right-hand column beside the canvas for single-viewport layout
+        eq(5, count(bare("LayoutPage"), "Ui.below(context, Theme.WINDOW_WRAP)"));   // the five notes, last; the status, the insets and the match buttons are in title lines (R86)
         // The panel's padding counts toward the stack width, and only while the panel's rows are built
         check(visual.contains("widgets.panelInset(Ui.dp(context, Theme.FOLDER_INSET_DP));\n        widgets.plainRows(true);\n        groups(panel);\n        widgets.plainRows(false);\n        widgets.panelInset(0);"), "the panel's padding counts");
         String hud = code("HudPage");

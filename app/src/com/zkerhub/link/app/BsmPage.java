@@ -63,7 +63,7 @@ final class BsmPage {
     LinearLayout build() {
         LinearLayout page = Ui.column(context);
         page.addView(widgets.toggle("Blind spot alert",
-                "Orange glow or bar on the HUD left/right edge when a side-mirror blind spot light is lit (calm pulse) or blinking (fast blink)",
+                "Orange on the HUD edge when a mirror's blind spot light is on (calm pulse) or blinking (fast blink)",
                 SettingsCodec.HUD_BSM, new Widgets.Value() {
                     @Override
                     public long get() {

@@ -209,7 +209,7 @@ public final class PowerColourTests {
             for (int regen = 0; regen < PALETTE.length; regen++) {
                 for (int full = 0; full < PALETTE.length; full++) {
                     int regenFull = (full + 2) % PALETTE.length;
-                    PowerBar.Look fixed = look(PowerBar.LOOK_BAR, SettingsCodec.POWER_ACCEL_COLOUR, accel, SettingsCodec.POWER_REGEN_COLOUR, regen, SettingsCodec.POWER_FULL_COLOUR, full,
+                    PowerBar.Look fixed = look(PowerBar.LOOK_BAR, SettingsCodec.POWER_COLOUR_MODE, 0, SettingsCodec.POWER_ACCEL_COLOUR, accel, SettingsCodec.POWER_REGEN_COLOUR, regen, SettingsCodec.POWER_FULL_COLOUR, full,
                             SettingsCodec.POWER_FULL_REGEN, regenFull);
                     PowerBar.Look level = look(PowerBar.LOOK_BAR, SettingsCodec.POWER_ACCEL_COLOUR, accel, SettingsCodec.POWER_REGEN_COLOUR, regen, SettingsCodec.POWER_FULL_COLOUR, full,
                             SettingsCodec.POWER_FULL_REGEN, regenFull, SettingsCodec.POWER_COLOUR_MODE, 1);
@@ -713,9 +713,9 @@ public final class PowerColourTests {
     /* ------------------------------------------------------------------ CL5 */
 
     private static void migration() {
-        // no stored choice and no old End colour: Fixed, red at full
+        // no stored choice and no old End colour: Changes with level, red at full
         PowerBar.Look fresh = PowerBar.look(new HashMap<String, Object>());
-        eq(false, fresh.levelColour);
+        eq(true, fresh.levelColour);
         eq(3, fresh.fullColour);
         eq(Theme.POWER_FULL_REGEN_DEFAULT, fresh.fullRegen);
         // an old End colour (the colour index plus one) on: Changes with level, each side to its own old colour at full (D12a)
@@ -729,7 +729,7 @@ public final class PowerColourTests {
             eq(end - 1, r.fullRegen);
             eq(Theme.POWER_FULL_COLOUR_DEFAULT, r.fullColour);
         }
-        eq(false, PowerBar.look(stored(SettingsCodec.POWER_END_ACCEL, 0, SettingsCodec.POWER_END_REGEN, 0)).levelColour);
+        eq(true, PowerBar.look(stored(SettingsCodec.POWER_END_ACCEL, 0, SettingsCodec.POWER_END_REGEN, 0)).levelColour);
         // both old colours land on their own sides
         PowerBar.Look pair = PowerBar.look(stored(SettingsCodec.POWER_END_ACCEL, 2, SettingsCodec.POWER_END_REGEN, 5));
         eq(1, pair.fullColour);
@@ -742,7 +742,7 @@ public final class PowerColourTests {
         eq(true, PowerBar.look(stored(SettingsCodec.POWER_COLOUR_MODE, 1)).levelColour);
         eq(3, PowerBar.look(stored(SettingsCodec.POWER_COLOUR_MODE, 1)).fullColour);
         // damaged values are the defaults
-        eq(false, PowerBar.look(stored(SettingsCodec.POWER_COLOUR_MODE, 7)).levelColour);
+        eq(true, PowerBar.look(stored(SettingsCodec.POWER_COLOUR_MODE, 7)).levelColour);
         eq(3, PowerBar.look(stored(SettingsCodec.POWER_FULL_COLOUR, 99)).fullColour);
         eq(3, PowerBar.look(stored(SettingsCodec.POWER_FULL_COLOUR, "red")).fullColour);
         // the old keys stay in both Resets so a Reset ends the migration too, and the new ones join them

@@ -20,6 +20,7 @@ final class Dependents {
     private final List<View> rows = new ArrayList<>();
     private final List<Rule> rules = new ArrayList<>();
     private final List<Boolean> shown = new ArrayList<>();
+    private final List<Integer> off = new ArrayList<>();
     private Runnable changed;
 
     /** What runs after rows appeared or went: the page's columns are decided again. */
@@ -32,15 +33,26 @@ final class Dependents {
         rows.clear();
         rules.clear();
         shown.clear();
+        off.clear();
     }
 
     /** Adds a row with its rule and shows or hides it now, without telling the page (the page is still being built). */
     <V extends View> V add(V row, Rule rule) {
+        return add(row, rule, View.GONE);
+    }
+
+    /** As {@link #add}, for a row whose room stays while it is hidden, so nothing after it moves (R80). */
+    <V extends View> V addKept(V row, Rule rule) {
+        return add(row, rule, View.INVISIBLE);
+    }
+
+    private <V extends View> V add(V row, Rule rule, int hidden) {
         boolean on = rule.applies();
         rows.add(row);
         rules.add(rule);
         shown.add(on);
-        row.setVisibility(on ? View.VISIBLE : View.GONE);
+        off.add(hidden);
+        row.setVisibility(on ? View.VISIBLE : hidden);
         return row;
     }
 
@@ -51,7 +63,7 @@ final class Dependents {
             boolean on = rules.get(i).applies();
             if (on != shown.get(i)) {
                 shown.set(i, on);
-                rows.get(i).setVisibility(on ? View.VISIBLE : View.GONE);
+                rows.get(i).setVisibility(on ? View.VISIBLE : off.get(i));
                 any = true;
             }
         }

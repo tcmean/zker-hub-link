@@ -15,13 +15,14 @@ import java.util.Set;
 
 /**
  * The one changelog (S139): res/raw/changelog.txt, read by the What's new page and by the build test. A version is
- * "## 0.10.0" (or "## 0.10.0 DRAFT" while the owner has not approved its text), then New, Changed and Fixed headings, each
+ * "## 0.10.0" (or "## 0.10.0 DRAFT" while the owner has not approved its text), then at most one "In brief: " line (R77), then New, Changed and Fixed headings, each
  * with "- " lines. Anything else (a bad version, a repeated version, an unknown or empty heading, a line outside a
  * heading) is an error, so a bad file fails the test and never reaches the page. Pure Java apart from {@link #load}.
  */
 final class Changelog {
     static final String[] GROUPS = {"New", "Changed", "Fixed"};
     private static final String DRAFT = "DRAFT";
+    private static final String BRIEF = "In brief:";
     private static final String VERSION = "\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}";
 
     static final class Entry {
@@ -30,8 +31,12 @@ final class Changelog {
         /** One list per {@link #GROUPS} name, in that order; empty for a group the version does not have. */
         final List<List<String>> lines;
 
-        Entry(String version, boolean draft, List<List<String>> lines) {
+        /** The "In brief:" line without those words, or null when the version has none. */
+        final String summary;
+
+        Entry(String version, boolean draft, String summary, List<List<String>> lines) {
             this.version = version;
+            this.summary = summary;
             this.draft = draft;
             this.lines = lines;
         }
@@ -62,6 +67,7 @@ final class Changelog {
         Set<String> seen = new HashSet<>();
         String version = null;
         boolean draft = false;
+        String summary = null;
         List<List<String>> lines = null;
         boolean[] opened = new boolean[GROUPS.length];
         int group = -1;
@@ -71,7 +77,8 @@ final class Changelog {
                 continue;
             }
             if (line.startsWith("## ")) {
-                finish(entries, version, draft, lines, opened);
+                finish(entries, version, draft, summary, lines, opened);
+                summary = null;
                 String[] parts = line.substring(3).trim().split("\\s+");
                 version = parts[0];
                 if (!valid(version) || parts.length > 2 || parts.length == 2 && !DRAFT.equals(parts[1])) {
@@ -89,6 +96,12 @@ final class Changelog {
                 group = -1;
             } else if (version == null) {
                 throw new IllegalArgumentException("text before the first version: " + line);
+            } else if (line.startsWith(BRIEF)) {
+                String brief = line.substring(BRIEF.length()).trim();
+                if (summary != null || group >= 0 || brief.isEmpty()) {
+                    throw new IllegalArgumentException(version + ": one summary, not empty, before the first heading: " + line);
+                }
+                summary = brief;
             } else if (line.startsWith("- ")) {
                 if (group < 0) {
                     throw new IllegalArgumentException(version + ": a line outside New, Changed or Fixed: " + line);
@@ -109,7 +122,7 @@ final class Changelog {
                 opened[group] = true;
             }
         }
-        finish(entries, version, draft, lines, opened);
+        finish(entries, version, draft, summary, lines, opened);
         Collections.sort(entries, new Comparator<Entry>() {
             @Override
             public int compare(Entry a, Entry b) {
@@ -119,7 +132,7 @@ final class Changelog {
         return entries;
     }
 
-    private static void finish(List<Entry> entries, String version, boolean draft, List<List<String>> lines, boolean[] opened) {
+    private static void finish(List<Entry> entries, String version, boolean draft, String summary, List<List<String>> lines, boolean[] opened) {
         if (version == null) {
             return;
         }
@@ -134,7 +147,7 @@ final class Changelog {
         if (!any) {
             throw new IllegalArgumentException(version + " has no lines");
         }
-        entries.add(new Entry(version, draft, lines));
+        entries.add(new Entry(version, draft, summary, lines));
     }
 
     /** True for three whole numbers with dots, as the build's versionName. */

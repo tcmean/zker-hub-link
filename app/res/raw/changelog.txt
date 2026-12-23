@@ -1,4 +1,42 @@
+## 1.1.2
+In brief: Download maps for Australia and more regions, update the app from inside it, more Malaysian road limits, and roomier Gear tones and Display settings pages.
+New
+- Offline maps to download (Speed limit > Maps): Singapore, Peninsular Malaysia, East Malaysia (Sabah & Sarawak) and Australia (VIC, NSW/ACT, QLD, WA). The app switches between your maps by GPS. Singapore and Peninsular Malaysia stay built in. More regions appear in the list as they are added.
+- Built-in map updated to 20 Dec 2026, now with Malaysian primary and secondary roads: about twice the length of Malaysian roads you can set a limit on.
+- Maps page: uses the full width, with the built-in map first. The built-in map shows Singapore and Peninsular Malaysia separately, with what a download of each adds, and can be turned off.
+- App updates (App > About): check for a new version, read what changed, then download and install it from the app.
+- Internet: the app can now go online, only for maps and app updates from GitHub and only when you tap. Android asks you before it installs an update.
+- Map editor: a menu to switch between your maps, and a Settings button in the top bar.
+- Edit list: an edit that stopped working is highlighted and says why.
+- Speed limit > HUD: Sign face, Black or White, for the inside of the sign's ring.
+- Speed limit > Edge: more colours (Red, Orange, Amber, Yellow, Green, Blue, Indigo, Violet, Magenta, White) and Police, a flashing red and blue with a safety notice.
+- Quick settings: an Edge warning On/Off switch, chosen in Display > Quick button.
+- Developer mode (App > About): Include test builds, so the update check also offers pre-release builds, with a Test builds pill while it is on; and a list of the storage the app uses. On the Maps page: a switch for the GPS map change.
+- What's new: every version now starts with a short summary.
+- Thanks to the members of the Zeekr 7X SG WhatsApp group and of Zeekr Owners Community Malaysia (ZOCM) for feedback and ideas.
+Changed
+- Home, Speed limit card: also says whether the app may use the internet.
+- Home, HUD card: "Navigation view" on or off, instead of "Navigation".
+- Home, Power bar and Turn signals cards: show the selected screen/HUD styles instead of repeating the on/off switches.
+- Gear tones and Display (HUD, Rail, Quick button) pages: use the full width, with related settings side by side.
+- Gear tones, each gear: the gear tabs fill the card, with the open one highlighted.
+- Display, Layout: rearranged so that every control fits on the car's screen; Match height and Match distance stand at the top of the Position card, and Reset area is now Reset layout, above the picture.
+- About: the version line also shows the build number, and says "read only app on the car".
+Fixed
+- Speed cameras: alerts on the screen and the HUD now fade in and out smoothly in all 7 looks.
+- Downloaded maps: some Singapore roads, near the border and far from it, were treated as Malaysian. Such a download is set aside by itself and the built-in map is used instead; update or remove it on the Maps page.
+- Map editor: no more crash when you switch maps, and a GPS position outside the map no longer moves the view away.
+- Map editor: the Undo bar goes after 6 seconds and no longer comes back after a light or dark change or a return to the page.
+- Map editor: the camera edit list updates at once when you mark a camera.
+- Edit list: an edit no longer reads "road changed" when its road is on another map.
+- Large maps, such as Western Australia and Queensland, load with less memory.
+- Map editor and Charging page: they change fully when you switch between light and dark in Settings.
+- Charging: Charger kWh keeps up to 3 decimal places, Efficiency also shows for short top-ups, the charging limit on the purple battery bar is a dashed line, and each saved provider has its remove button in the same chip.
+- Blind spot: the alert's description is no longer cut off. Guided setup: it now says that the chime is on by default.
+- About: Check for updates sits on the right of its card; credits and notices updated for the maps, their sources and contributors.
+
 ## 1.0.0
+In brief: Most features are switched on out of the box, the charging tracker starts sooner, and many layout, power bar and charging fixes.
 Fixed
 - Car readings (and all other screens): no longer shrink on a car day/night switch when App Lab resets display density.
 - Power bar > Screen: settings now split across two columns instead of staying glued to the first column.
@@ -27,21 +65,26 @@ Changed
 - Power bar preview animation: continuous rise, deceleration dip, and re-acceleration to 100% without pausing at 30%.
 - Speed limit number roll: slowed down (~36%) so limit changes are easier to spot on the HUD.
 - Speed cameras: added a tip on Quick actions that double-tapping the speed limit sign marks a camera right away.
+- Out-of-the-box defaults: enabled Speed limit sign (Screen & HUD), Visual warning, Speed cameras, Chime, Blind spot HUD, Turn signal HUD, and Power bar (Screen & HUD); Gear tones stays off; Power bar defaults to Bar on screen, Tape ladder on HUD (465, 85 px in Standard/Dynamic and 280, 85 px in Navigation), and Changes with level colour mode.
 
 ## 0.21.8
+In brief: Share QR opens the page on GitHub.
 Changed
 - Share QR opens the page on GitHub; public builds have Share.
 
 ## 0.21.7
+In brief: Sprint meter: the needle no longer jumps and stops.
 Fixed
 - Sprint meter: the needle now keeps moving between speed readings in every state, so it no longer jumps and stops.
 
 ## 0.21.6
+In brief: Speed camera alerts now cover Peninsular Malaysia too, and the Up/down position counts from the bottom.
 Changed
 - Position card: the Up/down readout and its default now count from the bottom (the lowest place reads 0); the places themselves do not move.
 - Speed cameras: the bundled camera data now also holds the OpenStreetMap speed cameras of Peninsular Malaysia, and they alert like the Singapore ones.
 
 ## 0.21.5
+In brief: Double-tap the Quick button to open the app, new default HUD places, and the licence is now GPL-3.0-only.
 Changed
 - The app is now licensed GPL-3.0-only (the LICENSE, NOTICE, README and About page say so).
 - Quick button: a second tap within the double-tap time closes the panel and opens the app. The first tap still opens the panel at once.
@@ -53,6 +96,7 @@ Changed
 - Display > Layout: a side of the visible area takes a touch 12 dp inside its line and 48 dp outside it, and the sprint meter wins over a side when touched on its box.
 
 ## 0.21.4
+In brief: The app no longer closes as it opens; the charging chart shows power and battery with the peak marked.
 Fixed
 - The app no longer closes when Android refuses to start the drive as the app opens.
 Changed
@@ -63,6 +107,7 @@ Changed
 - Charging chart: tap the chart again to hide the vertical line; the dots at the start and end battery % are gone.
 
 ## 0.21.3
+In brief: Charging trip distance now comes from the car; tidier Charging settings.
 Fixed
 - Charging settings: the battery size card, the own-size switch and its slider stay together in the right column; the tracker, the waits and Charges kept stay on the left.
 Changed
@@ -70,11 +115,13 @@ Changed
 - Charging: the button on This charge and History now says "Charging settings".
 
 ## 0.21.2
+In brief: The battery size now comes from the car.
 New
 - Charging: the battery size now comes from the car. The car's own battery figure is read when a charge starts and while the This charge page is open, and worked out as amp-hours times the pack's 685 V (101.7 kWh for 148.5). Your own size in Settings still wins while its switch is on. Every charge, old or new, is worked out with the size in use now. The "i" pane and Settings show how the size was reached.
 - Probe: also asks the car info manager for its battery capacity, fuel capacity, weight and top speed, and lists its methods. Read-only.
 
 ## 0.21.1
+In brief: Charging history grouped by month, with archive and a limit on charges kept; efficiency losses now add up.
 New
 - Charging, History: charges are grouped by month. A month opens and closes; a closed one shows its charges, energy, time and average efficiency.
 - Charging, History: archive a charge or a whole month. Archived charges keep their figures and curve and can be put back from the Archived list.
@@ -83,12 +130,14 @@ Fixed
 - Charging: the efficiency card's losses add up. When the car's own figure doesn't fit, one row shows the whole loss. An efficiency over 100 % is never shown.
 
 ## 0.21.0
+In brief: A redrawn This charge page with a battery bar, live tiles and the Trip 2 figures of each charge.
 New
 - Charging: the This charge page is redrawn. A battery bar with the limit and the time left, four live tiles, the Trip 2 figures under the chart, the provider and the charger kWh on the right, and a short glow when a charge ends.
 - Charging: each charge saves the car's Trip 2 figures (energy, average use, average speed, time, energy used while driving, and the distance worked out from them) as the car gives them when the charge starts.
 - Probe: reads six values for this, read-only: Trip 2 energy (kWh), Trip 2 average use (kWh/100 km), Trip 2 average speed, Trip 2 time, Trip 2 energy used while driving, and the odometer.
 
 ## 0.20.81
+In brief: The HUD speed sign fades in, and returns to full for camera alerts; yellow guide lines show only where needed.
 Changed
 - HUD: the yellow visible-area lines show on the Layout page only. On Display, HUD they appear once you move a side of the visible area, and no longer show on Speed limit, HUD.
 - HUD: the speed limit sign fades in every time it comes on. On the centre screen it fades in when it returns from its fade or a limit is back. The warning's edge, border and chime still start at once.
@@ -97,10 +146,12 @@ Fixed
 - HUD: a faded speed limit sign comes back to full while a speed camera alert shows on the HUD.
 
 ## 0.20.80
+In brief: The stopped message no longer makes the home cards grow.
 Fixed
 - Home: "Stopped: the car moved" now takes the place of the HUD card's bottom line, so the cards no longer grow and push the page down.
 
 ## 0.20.79
+In brief: Redesigned home cards: a charging chart, coloured status pills and quick Sprint choices.
 Changed
 - Home: the Charging card is half the width once the last charge has a power curve. It shows the last charge's figures beside a chart of power and battery with the peak marked; tapping the figures or the chart opens the Charging page, and the Open button is gone.
 - Home: the status pills (drive, charging tracker, probe watch) take the button's look and are shaded green, amber, red or grey by state. Blind spot joins Gear tones and Sprint on the second row.
@@ -112,6 +163,7 @@ Changed
 - About: the probe's background watch shows only in developer mode.
 
 ## 0.20.78
+In brief: New About cards for licence (Apache-2.0), safety and credits.
 Changed
 - About page: new Licence (Apache-2.0, no warranty), Safety, Not affiliated and Credits cards. Credits name the QR code library, the font, OpenStreetMap, the three data.gov.sg datasets with their licence notices, and all thirteen projects whose published findings were used as facts. The data credits on the hub and the camera page now carry the licence links and dataset names.
 - Charging Share: with no share address in the build the Share buttons are hidden instead of making a broken link.
@@ -120,79 +172,96 @@ Changed
 - The repository gains LICENSE (Apache-2.0), NOTICE, README safety and credits sections, SECURITY.md, CONTRIBUTING.md and tools/release/export-public.sh.
 
 ## 0.20.77
+In brief: The energy you type from the charger is now the main figure.
 Changed
 - Charging page energy display: when charger-delivered kWh is provided, it is now shown as the primary figure in the Energy Added tile and Session Summary card, with the car-measured kWh shown in the smaller detail line underneath (matching the Share QR infographic).
 
 ## 0.20.76
+In brief: Charging efficiency is one percentage, and the chart curves are shaded.
 Changed
 - Charging page efficiency & shaded chart: simplified charging efficiency to a single percentage (removing the parenthesized uncertainty range) and added translucent vertical shaded gradients under each active curve on the charging chart.
 
 ## 0.20.75
+In brief: The top charging tiles show the last charge's energy, peak power and duration.
 Changed
 - Charging page top 3 tiles when idle/completed: aligned directly to the first 3 Share QR infographic cards — Energy Added (kWh), Peak Power (kW), and Duration — instead of overall history totals.
 
 ## 0.20.74
+In brief: A tidier charging chart and panel, with a purple battery curve and no manual Start/End %.
 Changed
 - Charging chart & panel tidy: gave Battery % its own distinct Zker Hub purple colour (separate from Power cyan), made the Charge Target Limit line dotted, placed units inline beside the top Power/Voltage/Current figures, switched those 3 top tiles to show charging history stats (Sessions, Total kWh, Avg Eff./Last) when idle, removed the redundant "Into battery / charger" row, and removed the manual Start/End % inputs (keeping only Charger kWh since the car reports 0.1 % SoC directly).
 
 ## 0.20.73
+In brief: Only the changed digits roll in the camera distance countdown.
 Changed
 - Speed camera distance countdown roll: now rolls only the individual digits that actually changed (aligned by place value), keeping unchanged digits and the " m" unit stationary.
 
 ## 0.20.72
+In brief: The About tab uses the full width.
 Changed
 - App > About screen: removed the left sidebar on the App > About tab so the About content uses the full width.
 
 ## 0.20.71
+In brief: Share QR points to a local test server.
 Changed
 - Share QR local test endpoint: pointed charge_share_url.txt to the local Tailscale server (/zkerhublink/charge-card/) for end-to-end phone scan testing (ready to switch back to GitHub Pages once published).
 
 ## 0.20.70
+In brief: Text and buttons no longer stay small after a day/night switch.
 Fixed
 - Day/night theme switch shrinking text & buttons: fixed a bug where switching between day and night mode (e.g. entering a dark car park) could leave Settings, Charging, Map Editor, or Home stuck at a smaller transient display density/font scale until switching pages. All screens now detect when the head unit's display density/font scale settles (on configuration change, layout, focus, resume, and tick) and automatically rebuild at the full normal size.
 
 ## 0.20.69
+In brief: Share a charging session with a QR code.
 New
 - Share charging session via single QR code: added a "Share QR" button on the This charge Session Summary card and a "QR" button on every History session card. Scanning with your phone's built-in camera opens a local static infographic generator (docs/charge-card/index.html) that decodes the session stats and curves directly from the URL hash (nothing uploaded) and exports a high-resolution PNG card (4:5 Post, 9:16 Story, or 1:1 Square).
 
 ## 0.20.68
+In brief: Live battery level to 0.1 % and the charge target limit, read from the car.
 New
 - Live car Battery SoC (0.1 % precision) & charge target limit: now reads real HV battery SoC (0x24120400, 1 decimal place while charging) and configured charge target limit (0x24100200) directly from the car's float door.
 - High-precision charging efficiency: recorded 0.1 % Start/End SoC automatically populates session summaries and tightens efficiency confidence bounds 10x (0.05 % half-step vs 0.5 % for manual whole percents).
 - Live target limit display: shows "Charge target limit · XX %" in the Session Summary card during live charging and draws a purple target-limit reference line on the chart when Battery % is active.
 
 ## 0.20.67
+In brief: The battery curve and charged % show without typed figures; chart labels are no longer cut off.
 Fixed
 - Battery charged % on chart & info panel: the purple Battery % curve now plots automatically from cumulative kWh charged (and pack capacity) even when Start % and End % have not been manually typed yet, and shows the estimated charged % in the Session Summary card, History cards, and chart touch readout.
 - Chart top legend clipping: increased top chart headroom and spacing below the curve toggle buttons so kW / V / A / % scale labels are never cut off.
 - Charging page tab alignment: switched the "This charge" and "History" tabs to the same feature-tab + TabLine design used in Settings.
 
 ## 0.20.66
+In brief: A charging history overview, more figures per session, and you can delete a session.
 New
 - Charging History overview dashboard: added a 4-tile summary bar at the top of the History tab showing total session count (with AC/DC split), total disk storage used (with trace count), total energy delivered (with total charging duration and wall kWh), and average charging efficiency (with average SoC % gained).
 - Delete individual charging sessions: added a Delete button on each history session card with an inline confirmation prompt ("Delete this charging session permanently?" with Cancel and Confirm delete) that removes the session and its trace file cleanly.
 - Richer session metrics: redesigned History session cards and live Session Summary with colour-coded AC/DC plug badges, energy added, Peak kW & Avg kW charging speeds, SoC % gain, energy lost, efficiency ratios, and per-session trace disk size.
 
 ## 0.20.65
+In brief: The map editor shows the car's approximate location without a live GPS signal.
 New
 - Map Editor approximate car location underground: when there is no live GPS signal (e.g., underground or in a parking garage), the Map Editor now shows the car's approximate location from its last obtained GPS fix or head-unit network/passive fix, surrounded by a glowing translucent estimate circle so it is clearly distinguished from a live GPS lock. Tapping the GPS arrow button centres on the approximate location too.
 
 ## 0.20.64
+In brief: Show several charging curves at once, with a redesigned charging panel.
 New
 - Multi-series charging chart: moved the curve buttons above the chart and made them independent toggles for Power (kW), Voltage (V), Current (A) and Battery (%). Tap any combination to display multiple curves together in distinct theme colours with a colour-coded scale legend, and tap again to hide any curve.
 - Redesigned Charging info panel: organised the right-hand panel into a bold status header, three colour-coded live metric tiles (Power, Voltage, Current) matching the chart curves, a Session Summary card (energy delivered and battery % gain), an Efficiency card, and an Enter Figures card with clearer visual hierarchy.
 
 ## 0.20.63
+In brief: Camera sounds now work without the speed limit chime, and the limit number rolls slower.
 Changed
 - Independent camera audio: Speed camera chime and spoken alerts now work independently of the Speed limit chime switch (Snooze still mutes both).
 - Camera distance number roll: only the distance digits roll vertically while the "m" unit stays stationary beside the number.
 - Slower speed limit number roll: slowed the speed limit number transition further (1100 ms base, 200 ms per extra step, up to 2500 ms) so changes are even easier to notice on the HUD.
 
 ## 0.20.62
+In brief: The sign's arrow and status icons fade away again.
 Fixed
 - Auto-fade arrow & off-status icons: fixed a bug where DriveService's 1-second refresh calling setExpanded(false) kept resetting the 4-second idle timer, preventing the expand arrow and no-chime/no-HUD icons from ever fading away.
 
 ## 0.20.61
+In brief: A round Quick settings button, a shorter default edge length for the blind spot alert and a fix for spoken camera alerts.
 Changed
 - Circular Quick settings button: reshaped the floating Quick settings button into a circle matching the speed limit sign's diameter, displaying the app Z-logo (or crossed eye when hidden) with no text.
 - Blind spot default length: set the default edge alert length to 35% (down from 100%).
@@ -201,38 +270,46 @@ Fixed
 - Speed camera spoken TTS discovery & diagnostics: added TTS_SERVICE intent query to AndroidManifest.xml (0 new permissions) so Android 12+ can bind the head unit's TTS engine, and wired live async TTS status updates into Test camera alert so you immediately see whether speech succeeded or if the head unit has no TTS engine/voice installed.
 
 ## 0.20.60
+In brief: A confirmation appears when you mark a camera, and the sign's controls fade when not touched.
 New
 - Camera marked confirmation: double-tapping the speed limit sign (visible or hidden tab) or tapping Mark camera now pops up a green-ringed Camera+ confirmation icon over the sign for 1.4 s when a camera is successfully added.
 - Auto-fade sign controls: the expand arrow and off-status icons (no chime / no HUD / no visual) now gently fade away after 4 s of not touching the sign, and fade back in smoothly on first touch (or when an off status changes).
 
 ## 0.20.59
+In brief: The speed sign drags smoothly to every screen edge.
 Fixed
 - Speed limit sign drag start jump & edge freeze: stopped resizing the floating sign window to a bloated 250x250 box on dragStart (which caused SurfaceFlinger to jump the sign on drag start/end and clamp early near screen edges), and added canvas invalidation whenever the sign slides inside an edge-clamped window so it drags smoothly all the way flush to every screen edge.
 
 ## 0.20.58
+In brief: Speed camera settings stay in two fixed columns.
 Changed
 - Speed cameras 2-column layout: locked left (camera types, Alert look + Banner position, warning distance & margin) and right (HUD, chime, spoken alert, quick actions, My cameras, muted cameras, dataset) into two fixed equal-width columns so selecting Banner look no longer shifts cards into the second column.
 
 ## 0.20.57
+In brief: The separate Speed cameras home card and the Test chime button are removed.
 Changed
 - Homepage cleanup: removed the standalone Speed cameras card (camera alerts and chime toggles live under the Speed limit card and Settings > Speed limit > Cameras) and removed the Test chime button from the Speed limit card header.
 
 ## 0.20.56
+In brief: Charging history shows a small power curve for each session.
 Changed
 - Charging history mini graph: each session card in the Charging History list now displays the same mini power-curve sparkline (with peak kW) on the right side whenever trace data is saved.
 - Charging status wording: removed "(the car said so)" so completed charges simply show "Finished".
 
 ## 0.20.55
+In brief: Better Sweep and Chevron turn signal looks.
 Changed
 - Turn signal Sweep look: extended the luminous comet tail (85% of run length, brighter falloff) and added a soft outer tail glow sheath behind the head.
 - Turn signal Look card: arranged "Arrow with halo" directly next to "Arrow" while keeping existing saved look settings intact.
 - Turn signal Chevron march: simplified to a single row of 3 outward-pointing chevrons and sped up the sweep cycle from 1000 ms to 300 ms so all 3 chevrons march cleanly within every blink.
 
 ## 0.20.54
+In brief: Pick Quick button items from a list.
 Changed
 - Quick button item picker: tapping any slot under Settings > Display > Quick button now opens a dropdown item list to choose directly (and cleanly swaps if the chosen item is already in another slot) instead of cycling one by one.
 
 ## 0.20.53
+In brief: A rolling camera countdown, a live sample of the alert look and a two-column list of map edits; gentler jiggle.
 New
 - Speed camera Alert look sample: added a live mini preview on the top-right corner of the Alert look card in Settings > Speed limit > Cameras.
 - Rolling speed camera countdown: the countdown distance (e.g. 300 m -> 290 m) now rolls smoothly on screen and HUD without growing.
@@ -246,168 +323,204 @@ Fixed
 - Homepage Speed limit card: grouped camera toggles under a "Speed camera" sub-heading with concise "Cam" and "Chime" labels so neither truncates.
 
 ## 0.20.52
+In brief: Bigger zoom and location buttons on the map editor.
 Changed
 - Map editor zoom & location controls: replaced "Me" with a crisp GPS navigation-arrow icon and enlarged the +, -, and My location buttons to 60 x 64 dp for easier tapping while driving.
 
 ## 0.20.51
+In brief: Camera quick toggles on the home card, and the map editor zooms to your location.
 New
 - Map editor legend & auto-zoom: added "-> Arrow = direction of travel" to the map legend when cameras are shown, and automatically zooms the map once around the car's current GPS location when opened.
 - Settings > Speed limit sidebar: added "Map editor" shortcut directly in the left sidebar above Guided setup.
 - Homepage Speed limit card: added "Camera alert" and "Camera chime" quick toggles right under Visual and Chime.
 
 ## 0.20.50
+In brief: Speed cameras on curved and wide roads now alert more reliably.
 Changed
 - Widened speed-camera matching corridor (20 m -> 40 m, holding to 50 m once tracked) and bearing tolerance (+/-30 deg -> +/-45 deg) so cameras on curved expressways, wide carriageways, and roadside gantries trigger reliably while still ignoring opposite carriageways and cross-streets.
 - Map camera sheet: relabeled "Facing" to "Travel direction" so the arrow clearly indicates the car's driving direction.
 
 ## 0.20.49
+In brief: Camera alerts can also chime when you are under the limit.
 New
 - Speed camera chime under the limit: added a separate "Chime under the limit" toggle under Settings > Speed limit > Cameras so camera alerts can chime once on approach even when driving at or below the speed limit.
 
 ## 0.20.48
+In brief: The speed sign no longer jumps when held, and drags smoothly.
 Fixed
 - Speed limit sign tap-and-hold jump before jiggle: entering jiggle mode on tap-and-hold no longer resizes the overlay window until the finger actually drags, eliminating the jump before jiggle starts.
 - Stronger iOS-style jiggle: increased jiggle motion to 6.5 dp figure-8 bounce plus +/-4.5% scale pulse so jiggle mode is unmistakable from the driver's seat.
 - Smooth 60 fps sign dragging: coalesced WindowManager drag updates to VSYNC, paused jiggle redraws while actively dragging, and skipped redundant invalidations in setRow to eliminate drag lag.
 
 ## 0.20.47
+In brief: Double-tap the speed sign, or use the Quick button, to mark a camera.
 New
 - Mark camera in Quick button settings: "Mark camera" can now be assigned to any of the 8 Quick button slots under Settings > Speed limit > Quick button (without duplicating the pinned row when added to a slot).
 - Double-tap speed limit sign to mark camera: double-tapping the centre-screen speed limit sign — both when visible and when hidden as a tab at the screen edge — immediately marks a speed camera at the current GPS position and heading and pops up the Undo pill beside the sign.
 
 ## 0.20.46
+In brief: See, add and edit speed cameras on the map.
 New
 - Speed cameras on the map editor: view all built-in Singapore cameras and My cameras directly on the offline road map with color-coded markers and directional facing arrows, plus a Cameras show/hide toggle.
 - Add and edit speed cameras on the map: tap "+ Camera" or tap any existing camera to open the camera sheet, move its location on the map, change its type (Fixed, Red-light, Mobile, My camera), flip/toggle Both ways, mute/unmute, or delete.
 - Automatic road-side facing: placing or moving a camera on a two-way road automatically sets its facing to match the left-hand traffic lane of the tapped road side (and follows the exact travel direction on one-way roads and expressway carriageways).
 
 ## 0.20.45
+In brief: The limit number rolls slower and the sign grows briefly on a change.
 Changed
 - Speed limit number scroll transition: slowed the roll animation (850 ms for one step, +150 ms per extra step up to 2 s, 110 ms settle-in/out) so limit changes are easy to notice on the HUD and centre screen.
 - Speed limit sign grow on change: the sign now smoothly swells up to +20% and settles back while the speed limit number rolls, staying inside the sign box with no clipping.
 
 ## 0.20.44
+In brief: A camera chime volume, data dates and editing of your saved cameras.
 New
 - Speed camera alerts (final phase): S126q tracked-camera exit pass guarantee (bearing away > 30 deg or 10 s GPS hold expiry always reports via takePassed so S126m rail mute handover never sticks).
 - Dedicated Camera chime volume slider (10-100%, S126c), per-source dataset dates with honest > 12-month staleness notice and open-data credits (S126b), and inline Type & Direction edit controls for saved My cameras (S126e).
 
 ## 0.20.43
+In brief: Seven camera alert looks, optional spoken alerts and lists of your own and muted cameras.
 New
 - Speed camera alerts (Phase 2): added all 7 approved visual looks (Icon & distance, Icon only, Distance bar, Badge on sign, Camera ring, Banner with adjustable screen/HUD Across & Down position sliders, and Edge glow).
 - Optional spoken camera alerts via Android text-to-speech ("Speed camera, 300 metres", default off, no extra permission, ducks media on the chime channel).
 - Full "My cameras" and "Muted cameras" management lists under Settings > Speed limit > Cameras with per-camera Mute/Unmute and Delete, plus S126m stay-unmute-until-passed behavior when two cameras are in range.
 
 ## 0.20.42
+In brief: Speed camera alerts for Singapore, on the screen and HUD, and you can mark your own.
 New
 - Speed camera alerts (Phase 1): offline Singapore speed camera database (266 fixed, red-light and mobile sites) with bearing/corridor matching, 10 m corridor hysteresis, over-limit margin (+0/+5/+10 km/h), immediate chime skipping Minimum time over, repeat once or until clear, and full Park/Snooze/Hide/Visual/Chime off-switch support.
 - Centre-screen and HUD camera overlays: crisp "Icon & distance" badge (10 m countdown) on both the centre-screen sign (with one-tap Mute/Unmute) and the HUD, plus Quick panel "Mark camera" (up to 500 personal cameras with Undo).
 - Settings > Speed limit > Cameras and live homepage Speed cameras card with master toggle, dataset status, type/distance/margin/HUD/chime controls, Test camera alert preview, Mark camera here, and Clear muted.
 
 ## 0.20.41
+In brief: The speed sign can be dragged right up to the screen edges.
 Fixed
 - Centre-screen speed limit sign edge reach: removed the invisible 25-35 dp left/right rail-width keep-out beside the sign ring (roomSide/spanX) and tightened the collapsed top/bottom toggle keep-out from 122 dp to the actual 64 dp arrow reach so the sign can be dragged right up to all four screen edges.
 
 ## 0.20.40
+In brief: Touch and hold the speed sign to make it jiggle, then drag it.
 New
 - Centre-screen speed limit sign iOS-style jiggle mode: touch-and-hold enters jiggle mode so the sign wiggles continuously; while jiggling, you can drag it immediately with a single touch-and-move (no hold wait), tap once to settle, or let it auto-settle after 5 seconds idle.
 
 ## 0.20.39
+In brief: The home HUD card shows the HUD modes and opens the layout; card titles open their settings.
 Changed
 - Homepage HUD card: opens Display > HUD layout instead of Speed limit > HUD, and displays live Dynamic view (on/off) and Navigation (on/off) status in the standard compact muted status font while keeping Screen check.
 - Homepage cards: tapping any card's title or icon now jumps directly to that card's settings tab.
 
 ## 0.20.38
+In brief: Clearer buttons on the HUD Layout page.
 Changed
 - Settings > HUD > Layout: restored standard button text size with clean word-wrapping on the Position card's vertical element switcher buttons, widened the switcher column to 164 dp, and narrowed the Auto shift card accordingly.
 
 ## 0.20.37
+In brief: Fixes a sign jump when held, and hiding the sign at the screen edge.
 Fixed
 - Centre-screen speed limit sign hold/release jump: synced RailView's drawn window origin (drawnWinX/drawnWinY) to the actual laid-out surface size so asynchronous WindowManager resizes when entering/leaving the drag window never shift the sign for a frame, and invalidated immediately when the hold nudge starts.
 - Hide-to-edge minimized tab: restored HIDE_EDGE_DP from 10 dp back to 40 dp so dragging the speed limit sign into the left or right screen edge reliably turns it into the minimized hidden tab again.
 
 ## 0.20.36
+In brief: HUD items, the Sprint meter included, move freely in the visible area.
 Changed
 - HUD layout free movement: removed the Sprint meter keep-out from SprintHud.drag(), SprintHud.box() (for stored positions), and SprintHud.frame() so the Sprint meter and all other HUD elements can be moved freely anywhere inside the HUD visible area.
 
 ## 0.20.35
+In brief: The power bar's changing colours stay vivid.
 Fixed
 - Power bar "Changes with level" color contrast: switched level-color blending in PowerColour from linear RGB (which faded through dull grey between Blue and Amber) to HSV shorter-arc blending so every level stays vivid and high-contrast on both the HUD and the centre screen.
 
 ## 0.20.34
+In brief: A wider HUD preview on the Layout page.
 Changed
 - Settings > HUD > Layout: let the HUD layout preview fill the full width up to the right-hand tool buttons, and moved the Position card's element switcher buttons into a compact vertical column on the left of the arrow pad while narrowing the Auto shift card to fit cleanly.
 
 ## 0.20.33
+In brief: The HUD Layout page fits on one screen.
 Changed
 - Settings > HUD > Layout: capped the HUD preview height at 210 dp (keeping exact 1250:374 aspect ratio), moved the 4 canvas tool buttons into a compact column beside the preview, and paired Position presets side-by-side with Reset area right below Auto shift + Position · Sign so every control fits in one viewport without scrolling.
 
 ## 0.20.32
+In brief: The Sprint panel has a Back button.
 Changed
 - Sprint overlay: replaced the home button with a Back arrow button that returns to whichever screen armed the sprint (Settings > Sprint or the Home page).
 
 ## 0.20.31
+In brief: The sign's icons and arrow sit closer to it.
 Changed
 - Centre-screen speed limit sign: moved the HUD-off / chime-off / visual-off status icons and the expand/collapse arrow closer to the resting sign ring (6 dp gap instead of 33 dp for icons and 18.3 dp for the arrow).
 
 ## 0.20.30
+In brief: Tidier Charging and Car readings pages.
 Changed
 - Settings tidy (Charging follow-up ST5/ST9): Charging Now line spans both columns as a lead, dependent waits and capacity slider stay joined to their switches, and dragging the capacity slider hides any visible pill via Widgets.hidePill().
 - Settings tidy (Car readings Stage C / ST2): compact single-line top bar with expandable "Send to phone" (Summary / Compact / Full / X, auto-collapses after 10 s), "Clear capture" moved into the Readings card header, "Before you start" moved above Checks, unnumbered Checks card with collapsible "More checks" (Camera details), and automatic car-list preparation ("Preparing: 1 of 2 / 2 of 2") when starting any list step directly without running all checks first.
 
 ## 0.20.29
+In brief: New Sprint panel shapes: Capsule and Round pod, in several sizes.
 New
 - Sprint overlay C1 Capsule (default) and C2 Round Pod shapes: Capsule uses H/2 corner radius in strips and 40 dp in all other layouts with sliver-touch exclusion outside the rounded contour; Round Pod adds a circular 288-480 dp (384 dp default) square-resizable dial with circular corner controls, centred Motorsport sweep, and B3 Broadcast small-tenths timer below.
 - Settings > Sprint: added Overlay shape & size presets (Small, Medium, Large Capsule, and Round pod) with live apply to an open overlay.
 
 ## 0.20.28
+In brief: The hidden Plate tab's border now tapers smoothly.
 Fixed
 - Hidden Plate tab border: set TAB_STRIPE_END_SHARE to 0 so the red accent border along the squarish Plate hidden tab tapers smoothly to a zero-width tangent point at both top and bottom corners instead of ending abruptly.
 
 ## 0.20.27
+In brief: The sign and power bar no longer jump when dragged, start moving sooner and reach the edges.
 Fixed
 - Centre-screen drag start jump: anchored both the floating Speed limit sign (RailDragSession) and Power bar (PowerView) to the finger's live position when the drag hold triggers instead of the stale touch-down point, and capped meter drag-window growth symmetrically to available edge room so pressing near an edge never jumps inward.
 - Shorter drag hold & tighter edge margins: lowered DRAG_HOLD_MS from 500 ms to 300 ms, removed the 8 dp top/bottom rail keep-out gap (RAIL_TOP_GAP_DP 0), tightened SNAP_ZONE_DP (48 -> 16 dp) and HIDE_EDGE_DP (40 -> 10 dp) so floating elements can sit right against screen edges.
 
 ## 0.20.26
+In brief: The home Charging card shows the last session with a small power curve.
 New
 - Homepage Charging card: added a compact mini power-curve chart (with peak kW readout) and last-session details (date/time, AC/DC plug, peak power, SoC start-to-end range, and typed charger kWh) cached from the latest stored session.
 
 ## 0.20.25
+In brief: Every Settings tab keeps a left menu.
 Changed
 - Consistent left sidebar across all Settings tabs: single-page tabs (Turn signals, Blind spot, Gear tones, Sprint, Charging, App) now keep the left side menu bar with their page entry and icon so every tab aligns identically.
 
 ## 0.20.24
+In brief: Smaller fine-position controls.
 Changed
 - Compact fine-position cards across the app: moved Reset position into an icon-only button at the centre of the 3x3 arrow pad, tucked "Adjust on the HUD Layout" into the pad's side panel, and reduced the side panel's minimum width so no blank space is wasted.
 - Speed limit > HUD and Turn signals: paired the Position card (left half) side-by-side with Position presets (Speed limit > HUD) and Match height / Match distance (Turn signals) on the right half.
 
 ## 0.20.23
+In brief: The HUD Layout page is rearranged to edit without scrolling.
 Changed
 - Rearranged HUD Layout page for single-viewport editing without scrolling: HUD layout preview sits at the top beside enlarged equal-height HUD mode buttons (64 dp tall so "Dynamic view off" fits cleanly inside Standard), Auto shift toggles are arranged in a compact 2x2 grid on the bottom-left, and the Position card sits beside Auto shift on the bottom-right.
 
 ## 0.20.22
+In brief: A smooth Sprint needle, and a new measure applies to an open panel at once.
 Fixed
 - Smooth Sprint needle & sweep glide: added 140 ms visual interpolation (NeedleGlide) in SprintOverlay so the sweep arc and needle glide smoothly across discrete CAN speed ticks on both the centre screen and HUD instead of jumping point-to-point (exact raw CAN speed & timing remain untouched for sprint results).
 - Switching Sprint measure (e.g. 0-100): selecting a different preset in Settings > Sprint or tapping Arm with a new measure while an idle sprint panel is already open now immediately switches the open panel and HUD to the newly selected measure.
 
 ## 0.20.21
+In brief: A smoother Sprint speed meter.
 Changed
 - Smooth 60 fps Sprint speed meter: lowered SprintOverlay's redraw throttle from 100 ms (10 fps) to 16 ms (60 fps) and included fine sweep-arc level precision (1,000 steps) in SprintContent.key() so both the centre-screen and HUD speed meters follow every 20 ms speed sample smoothly instead of stepping at 10 fps / whole km/h jumps.
 
 ## 0.20.20
+In brief: With no known limit the dash can fade, and Hide when no limit is known applies at once.
 Fixed
 - No-limit dash fade-out: when no speed limit is known (dash shown) and Hide when no limit is known is off, Fade when not over the limit and Fade when the limit stays the same now dim the dash after the configured wait instead of keeping it stuck at full brightness.
 - Hide when no limit is known switch: toggling the switch on Speed limit > Sign or Speed limit > HUD now releases SignHold immediately so the live HUD and centre screen respond right away instead of staying held visible while Settings is open.
 
 ## 0.20.19
+In brief: Blind spot, speed sign and power bar fade in and out on the HUD.
 New
 - Smooth HUD fade-in and fade-out (220 ms in / 280 ms out) for Blind spot edge alerts (independently per left/right side), Speed limit sign, and Power bar on the live HUD, with zero idle animation frames once settled.
 
 ## 0.20.18
+In brief: The Settings tabs no longer shift.
 Fixed
 - Settings top bar consistency: always reserve Reset section's width when fitting the header so the "Settings" text beside the Z logo no longer pops in and shifts the feature tabs when selecting tabs without a Reset section button (such as Charging).
 
 ## 0.20.17
+In brief: A new Charging screen layout, live readings from the start and 3 decimals for charger kWh.
 Changed
 - Charging screen layout: moved the Power kW / Voltage V / Current A buttons onto the right-hand controls card right above the live readout, framed the full-height charging curve in its own card on the left with a clean gap between columns, and switched axis selection to instant in-place redraw.
 
@@ -416,10 +529,12 @@ Fixed
 - Charger kWh decimals: ChargeMath.parseKwh now accepts up to 3 decimal places (0 to 999.999, e.g. 2.49 kWh) and preserves exact decimals in the input field instead of rejecting 2-decimal charger bills.
 
 ## 0.20.16
+In brief: Fixes a crash when a charge starts.
 Fixed
 - Charging tracker crash on start: ChargeReader called CarSensors.readFloat() on CHARGING_ENERGY (0x24140500), which is only allowed on CarSensors.read(), throwing a ReflectGate refusal the moment a charging session started. Switched to read(ENERGY) so charging tracking records live sessions cleanly.
 
 ## 0.20.15
+In brief: HUD items shift with the car much faster, and Layout mode switching redraws at once.
 Changed
 - Faster HUD auto-shift response: HudModeFeed now polls both live HUD navigation (in-memory DimInteraction push flag) and HUD Dynamic view every 100 ms (10x faster than the previous 1,000 ms poll) so HUD elements glide right alongside the car's own HUD shift.
 - Layout page top row: HUD mode chips (Standard, Dynamic, Navigation) now stack vertically on the left side right beside the per-element Auto shift card so you can switch modes without scrolling up and down.
@@ -428,72 +543,87 @@ Fixed
 - Layout page mode switching: tapping Standard, Dynamic, or Navigation now immediately redraws the Layout canvas and refreshes the Position pad without needing to tap an element first.
 
 ## 0.20.14
+In brief: Choose which HUD items auto shift, and whether they only move left with the car.
 New
 - Per-element HUD Auto shift: Settings > Display > Layout now has individual Dynamic view and Navigation switches for Speed limit, Turn signals, Power bar, and Sprint, aligned in a clean table.
 - Follow car (left only) shift style: choose between "Saved layout" (glides to each mode's saved 2D position in any direction) and "Follow car (left only)" (keeps Standard height and shifts left by the car's own measured shift distance: 192 px Dynamic, 182 px Navigation, clamped inside the HUD area).
 
 ## 0.20.13
+In brief: HUD items can shift out of the way when HUD navigation starts.
 New
 - HUD Layout Auto shift switches: two independent switches on Settings > Display > Layout for "Dynamic view" (on by default) and "Navigation" (off until switched on).
 - Live HUD navigation shift: reads the car's DimInteraction HUD projection state (0x0000FF01/0x0000FF02 start -> 0x0000FF03 end, read-only, zero extra permissions) and smoothly glides HUD elements to their Navigation layout when Navigation shift is enabled.
 
 ## 0.20.12
+In brief: The drive step questions are easier to see, and Car readings' layout is tidied.
 Fixed
 - Guided steps: the required pre-start question (Yes / No / Not sure) now sits in a card at the very top of the left column (above the switch, length picker and instructions) so it is immediately visible without scrolling, and the post-drive question auto-scrolls into view when a step finishes.
 - Car readings layout and button positions: aligned the top bar and background-watch switch to 48 dp / 20 sp, separated Clear capture from Send to phone (Summary / Compact / Full) with a 24 dp gap, made instructions 16 sp for cleaner vertical fit, and separated the QR Done button onto its own bottom row below the frame-step controls.
 
 ## 0.20.11
+In brief: Car readings buttons and home cards are now the same size as elsewhere.
 Fixed
 - Car readings button sizes now match the rest of the app (44 dp visual height, 20 sp label text instead of oversized 76 dp / 22 sp buttons), including the QR speed slider bar.
 - Home page tiles for Blind spot, Camera and Car readings are now compact one-column cards (matching HUD, Power bar, Turn signals, Gear tones, Sprint and Charging) sitting side by side on row 2 instead of stretching full-width across the screen.
 
 ## 0.20.10
+In brief: Much faster QR transfer to the phone, with speed controls and a compact send.
 New
 - Faster QR transfer (100% compatible with existing Zker Hub scanner): starts on Max density (QR v32, ECC L, 2,780 chars/frame — ~3.1x fewer frames) with a Density selector (Max v32 / High v28 / Dense v24 / Standard v20), locks all frames including the last frame to one uniform QR version to eliminate last-frame drops, and reuses the pixel buffer.
 - QR speed controls: tappable speed slider (80-1,000 ms, up to 12.5 fps) with -/+ fine steps plus 5 presets (Fastest 100 ms, Fast 200 ms, Medium 280 ms, Slow 500 ms, Slowest 800 ms), and Pause/Resume, -10, Prev, Next, +10, and Last frame jump buttons.
 - Compact send option on Car readings (beside Summary and Full): trims static catalogue/supported tables and never-changed "not available" sentinel snapshots while keeping every live change, push callback, setting_zeekr, DimInteraction, extra Car manager, display, and Settings reading (~5-10x fewer frames).
 
 ## 0.20.9
+In brief: Car readings records more speed-limit and navigation values.
 New
 - Deep read-only speed-limit / TSR and navigation probe coverage: adds ILocation ADASIS Electronic Horizon IDs (0x40000101-0x40000105, 0x40000107, with HZNPROFLONG kept private), IADAS speed-limit alarm switch (0x28082100), and HUD_ADJUST_STATE (0xA0007004) to the catalogue and 1 Hz fast-poll list.
 - Adds read-only setting_zeekr push listener (registerSettingCallback) and read-only inspection/1 Hz polling of extra android.car.Car managers (sensor, cluster_home_service, cluster_service, car_navigation_service, drivingstate, uxrestriction, projection, vms_subscriber, vehicle_map_service, vendor_extension, car_zeekrdiag, light_zeekr) in Run all checks and Raw capture (driving).
 
 ## 0.20.8
+In brief: Car readings listens to more HUD and navigation events.
 New
 - DimInteraction read-only event listeners (registerProjectionScreenCallback, registerNavigationInteractionCallback, registerProjectionScreenEventCallback, registerDimDisplayEventCallback, registerDimDisplaySwitchEventCallback, registerDim3DCarModeCallback, registerInteractionCallback) and live getters (getDimDisplayCardItem, getShowPresentationOption) in Raw capture (driving), plus systemhmi.api.jar and ipcp.common.jar class discovery in Run all checks.
 
 ## 0.20.7
+In brief: Car readings looks for more HUD and navigation data.
 New
 - Deep read-only HUD/navigation discovery in Run all checks and Raw capture (driving): inspects ECARX DimInteraction (IDimMenuInteraction, INaviInteraction, IVendorInteraction, IMediaInteraction), android.car.Car *_SERVICE constants, Zeekr/Geely/car boot classpath jars, plus live polling of DimInteraction getters, Settings (Global/System/Secure) diffs, and DisplayManager displays.
 
 ## 0.20.6
+In brief: Even spacing below the top bar on several pages.
 Fixed
 - Consistent 16 dp top-bar to body gap across Guided setup, Charging, Map and corrections, What's new, Sprint safety notice and Home so page headings and content never sit right against the top bar or tabs.
 
 ## 0.20.5
+In brief: Raw capture no longer loses live readings, and records more car settings.
 Fixed
 - Raw capture (driving): increased the key table budget from 400 KB to 2.4 MB and capped static discovery metadata at 25 % of the key table so discovery can no longer starve live snapshots, polled changes or pushed callbacks (IHUD, IVehicle, onFunctionValueChanged, etc.).
 New
 - Raw capture (driving) and Run all checks now scan CarSettingZeekrManager (setting_zeekr) properties read-only and fast-poll IHUD plus navigation/speed-limit/blind-spot setting_zeekr properties at 1 Hz.
 
 ## 0.20.4
+In brief: A Blind spot tab and home card, with more settings for the alert.
 New
 - Dedicated Blind spot tab in Settings (with its own live HUD preview and pulse/blink test controls) and a Blind spot card with an on/off HUD toggle on the Home screen.
 - Blind spot bar thickness (2-40 px), overall opacity (30-100 %), calm pulse cycle (600-3000 ms) and fast blink timing (50-300 ms) sliders.
 
 ## 0.20.3
+In brief: Choose the blind spot alert's style and length.
 New
 - Blind spot alert options on Settings > Turn signals: choose Glow and bar, Glow only, or Solid bar only, and adjust the edge length (20-100 %).
 
 ## 0.20.2
+In brief: The blind spot glow is now orange.
 Changed
 - Blind spot alert glow colour on the HUD changed to orange.
 
 ## 0.20.1
+In brief: The blind spot alert starts off until you switch it on.
 Changed
 - Blind spot alert on the HUD now starts off until switched on in Settings > Turn signals; when active, its red glow draws over the turn-signal edge on that side.
 
 ## 0.20.0
+In brief: A blind spot alert on the HUD, and Sprint gets its own Settings tab.
 New
 - Blind spot monitoring alert on the HUD: reads the side-mirror blind spot lamp (setting_zeekr LCMA, left and right) and shows a calm pulsing red glow on the HUD left/right edge when lit, or a very fast red blink when the mirror light blinks (or when you signal toward that side). Includes Strength, Reach and live test buttons on Settings > Turn signals.
 - Car readings has a new drive step, Raw capture (driving): records raw car values with bits and type, all zones, whole-word privacy filtering and read-only ECARX listeners, plus a read-only setting_zeekr LCMA check.
@@ -501,12 +631,14 @@ Changed
 - Settings tidy: Sprint moves into its own Settings tab, Gear tones rows match the app layout, and Charging settings and screen are tidied with a capacity slider.
 
 ## 0.19.0
+In brief: A Sprint meter on the HUD with start lamps and a safety notice.
 New
 - Sprint meter on the HUD, with the timer in the centre. It shows from Armed on, in sizes 160, 200 and 260. It never covers the speed limit sign, and it shrinks before it hides.
 - Five start lamps at every meter size, on the HUD and on the overlay.
 - Sprint safety warning on the Sprint page, and a safety notice you accept before your first real run. You can read it again from the Sprint page or About.
 
 ## 0.18.0
+In brief: A charging tracker that plots each charge and works out its efficiency.
 New
 - Charging tracker: records voltage, current, power and the battery level while the car charges, plots them, and works out how efficient the charge was (energy the car took in against the battery's gain, and against the charger's figure if you type it). It keeps recording with the screen off, stops when the car says charging has ended (a low-current rule is only a recorded fallback), and stops on Exit or its Stop button.
 - Home has a Charging card; Gear tones now takes one column.
@@ -514,6 +646,7 @@ New
 - About shows whether the charging tracker and the drive tracking are running.
 
 ## 0.17.4
+In brief: An optional mark for edited or default limits, finer HUD positioning and new turn signal defaults.
 New
 - Speed limit sign: an optional small "e" or "d" on the ring's top-right corner for an edited or default limit (off unless you turn it on; it replaces the old text).
 - Double blink on the HUD has a speed slider.
@@ -526,21 +659,25 @@ Changed
 - Chevron march points outward and lights in sequence toward the turn.
 
 ## 0.17.3
+In brief: A new Sprint meter design with a racing typeface.
 Changed
 - Sprint: the meter is now the Motorsport sweep, with an amber finish zone that turns green at the target, a needle, split lamps and start lamps. It is larger on the Medium and Large panels.
 - Sprint: the clock and speed use a racing typeface (Titillium Web, SIL Open Font License) with smaller tenths; times of 100 s and more fit.
 
 ## 0.17.2
+In brief: The HUD sign can blink twice when you are over the limit.
 New
 - Speed limit: "Double blink on the HUD" (Over-limit, under Visual warning, off unless you turn it on). Over the limit, the HUD sign blinks twice at the chime's interval, on top of the chosen look, even with the chime off. The centre screen does not blink.
 
 ## 0.17.1
+In brief: A button to go from Sprint to the app, and Sprint's buttons react where they are drawn.
 New
 - Sprint: an App button beside Close takes you back to the app (the panel hides while you are in it, and a run goes on). Very narrow strips show it once there is room.
 Fixed
 - Sprint: Close, the corner handles and the panel's buttons now react where they are drawn on the car's screen.
 
 ## 0.17.0
+In brief: A first Sprint timer, and QR transfer keeps going when reopened.
 New
 - Sprint timer, first version: a Sprint card on Home (Camera moves to developer mode). Arm it parked, and a resizable panel over the car's screens times your run from standstill or rolling, with a meter and a racing clock. It closes itself 20 s after a result or when the car stops, and always has a close button. It hides while one of this app's screens is in front.
 - Car readings can clear the capture (Clear capture, tap twice).
@@ -548,12 +685,14 @@ Changed
 - Send to phone shows the code for six full passes, up to 30 minutes, and keeps the same transfer when you open it again. The speed is a choice of Fast, Medium and Slow.
 
 ## 0.16.0
+In brief: A drive step that reads every car value, and a fix for false speed jumps.
 New
 - Car readings has a new drive step, Every value: it reads every value the car offers while you drive, half the time at most so the car's own apps keep their turn, with the speed every second. A passenger can tap Sign seen when a sign appears.
 Fixed
 - Sign and speed: a 1 km/h change of speed is no longer logged as a jump.
 
 ## 0.15.0
+In brief: The limit number rolls, the sign can fade or hide, and settings changes are kept at once.
 New
 - The number in the speed limit sign rolls up or down when the limit changes: one step, or through the numbers in between (Speed limit > Sign > Number change). It never rolls during a warning or when the new limit puts you over it.
 - The sign can fade when you are not over the limit, or after the same limit has shown for a while; each with its own level and time, for the centre screen and the HUD. Off unless you turn it on.
@@ -563,6 +702,7 @@ Changed
 - Undo is gone from the quick panel and from Settings: changes are kept at once. Map edits, Undo align and guided setup keep their own Undo.
 
 ## 0.14.7
+In brief: A Gear tones home card, more speed limit switches and faster gear tones.
 New
 - Home has a Gear tones card with its switch, and the Speed limit card has four switches: Screen, HUD, Visual and Chime.
 - The HUD Layout page can show the car's cruise and lane-centre circles.
@@ -577,20 +717,24 @@ Fixed
 - Car readings: the Regen sweep reads the pedals, and turning Background watch off keeps the question open.
 
 ## 0.14.6
+In brief: The Arrival box is back on the HUD Layout page.
 Fixed
 - The Arrival box is back on the HUD Layout page (estimated under the minimap until it is measured).
 
 ## 0.14.5
+In brief: HUD screen checks start at once, and the Layout page's car markings match the car.
 Changed
 - The HUD screen checks have no step guide: car graphics show at once, every check starts in any gear and turns off when the car moves (a developer switch keeps them on for supervised testing).
 - The open Settings tab fades over a longer distance, with the tab labels moved up.
 - The HUD Layout page's car markings (gear, car picture, turn and street, minimap) match the car's HUD with navigation, measured from photos; the Arrival box is gone.
 
 ## 0.14.4
+In brief: Car readings uses the whole screen.
 Changed
 - Car readings uses the whole screen: a fixed top bar on every page (on a step, Cancel, Start and Finished are always visible), the home page shows Checks, the 8 watch steps as tiles and a two-column Readings card, the steps list is a 2 x 5 grid, a step page has three columns, and the QR code fills the screen height.
 
 ## 0.14.3
+In brief: Position cards move the sign, power bar and signals live, and Car readings keeps its size.
 Changed
 - The Position card on Speed limit > HUD, Power bar > HUD and Turn signals now edits the HUD mode the car shows (its title names it) and moves the HUD live as you adjust; a button opens the Layout page with that item.
 - Speed limit > Sign and Power bar > Screen have a Position card that moves the floating sign or bar live.
@@ -598,6 +742,7 @@ Fixed
 - Car readings rebuilds at the right size when the screen's size, density or day/night changes (the shrink after an underpass), and keeps a running step and the QR transfer. Developer mode shows a size log.
 
 ## 0.14.2
+In brief: HUD items move freely with glides, opacity sliders and new default sizes.
 New
 - HUD items move freely over the car's own elements (muted).
 - Positions are saved for the Bar, Vertical and Meter looks, and for each look.
@@ -615,12 +760,14 @@ Changed
 - The HUD no longer dims the car's minimap.
 
 ## 0.14.1
+In brief: A softer glow behind HUD parts, a settle time for gear tones and no flash on settings changes.
 Changed
 - Stand out is a soft glow around every part (no dark box), with Adjust for glow strength and outline.
 - Gear tones has its own tab with a Settle time slider (default 0, plays at once) and plays on the chime's channel.
 - No flash when a setting shows or hides rows.
 
 ## 0.14.0
+In brief: A UI size trial, default marks on sliders, a regen estimate choice and Layout alignment.
 New
 - A UI size trial on Settings > App > About: S, M, M+, L or XL, to pick the size to keep. It scales the Settings window only.
 - Default marks on the sliders, so you can see where the default sits and return to it.
@@ -631,6 +778,7 @@ Changed
 - HUD Layout: the blocked area is the band only (no oval), the preview is taller and shows the HUD edges and a fixed outline of the visible area, and the default positions are new.
 
 ## 0.13.2
+In brief: Chimes no longer cut off navigation voice, the sign and power bar stay on over the app's own screens, and Car readings gets a Regen sweep step.
 New
 - "Show overlay over Zker Hub Link screens" on Display > Rail (on by default): the sign, rail and floating power bar stay on while this app is open.
 - Car readings: a "Regen sweep" drive step that records everything that could show regen strength, safe to run while driving with no taps needed.
@@ -642,6 +790,7 @@ Fixed
 - Car readings: the answer buttons of a drive step stay hidden until the step stops, so a tap can no longer end it early.
 
 ## 0.13.1
+In brief: The gear tones card gets a switch, and HUD Layout buttons fit better.
 Changed
 - The gear tones on/off on the home card is now a switch, like Chime.
 Fixed
@@ -649,6 +798,7 @@ Fixed
 - The two Visibility sliders are hidden for the three tape meters (Aviation tape, Tape ladder, Tape drum), which they do not change.
 
 ## 0.13.0
+In brief: A redesigned home screen, gear tones, position pads and two new power meters.
 New
 - A redesigned home screen: four aligned cards (Speed limit with a live drive and gear chip, HUD, Power bar, Turn signals), Camera as a slim strip, and the version under the title.
 - Gear tones: 20 tones for P, R, N and D, played once or repeating. They are off until you turn them on, on Speed limit > Gear tones and on the home card.
@@ -661,6 +811,7 @@ Changed
 - The Settings top bar shows the Z alone, and the Home and About logos have a bigger Z.
 - Allow location opens the app's settings page once Android stops asking.
 ## 0.12.9
+In brief: Settings rebuilt into five tabs, a Quick tile and panel, and a regen colour fix.
 New
 - Settings is rebuilt into five tabs: Speed limit, Power bar, Turn signals, Display and App. Controls are smaller (44 dp), rows only show when they apply, and the floating bar and rail sign step aside while the app's own screens are open.
 - A Quick tile on the rail, and a tabbed quick panel beside the rail.
@@ -673,6 +824,7 @@ Fixed
 - The regeneration colour now changes the bar in "Changes with level" mode.
 
 ## 0.12.8
+In brief: 19 more power meters, a new map page and a plate to stand out on the map.
 New
 - 19 more analog meters for the power bar, including an Aviation tape on a glass panel.
 - Power bar: Show Both, Acceleration only or Regen only, and a Glow while rising option.
@@ -684,6 +836,7 @@ Changed
 - The drive notification uses a normal channel so the car can list it, with a With sound / Silent choice on About.
 
 ## 0.12.7
+In brief: Eight turn signal looks and a glow for the HUD power bar.
 New
 - Turn signals have 8 looks (arrow, edge strip, soft glow, sweep, corner glow, arrow with halo, neon line, chevron march) with strength, reach, size and position sliders on a new Turn signals page with a live preview; the arrow has 13 shapes, and the signal colour is Car green, Amber, White or Blue.
 - The HUD power bar can glow along an edge (5 looks) with its own sliders and preview, and its segment count is adjustable.
@@ -692,11 +845,13 @@ Changed
 - The no-limit dash is a little stronger.
 
 ## 0.12.6
+In brief: A navigation sweep step and notification status, in developer mode.
 New
 - Developer mode: Car readings has a Navigation sweep step: parked in P, tap 1 with no route, 2 when the HUD shows guidance, 3 after the route ends; it records what changed.
 - Developer mode: About shows whether the app's notification is posted and allowed.
 
 ## 0.12.5
+In brief: Car-style green turn arrows, one-tap power bar buttons and a fix for saving the chosen chime.
 New
 - The HUD turn-signal arrows are now a solid car-style arrow in car green.
 - One tap on the floating power bar shows Close, Settings and Minimize; holding it to move it swells it so your finger does not hide it.
@@ -709,6 +864,7 @@ Fixed
 - Settings pages no longer draw rows on top of each other or cut choices off, at any text size.
 
 ## 0.12.4
+In brief: A thinner power bar, warning sign growth sliders, a first analog meter and smoother sign dragging.
 New
 - The power bar can be as thin as 1, has its own direction on the screen and on the HUD, and its segments can fill smoothly.
 - Sliders for how much larger the warning sign and its number grow.
@@ -721,27 +877,32 @@ Fixed
 - Dragging the floating sign across the middle of the screen is smooth.
 
 ## 0.12.3
+In brief: The sign can hide in P, and the hidden tab has three looks.
 New
 - A "Show the sign in P" switch on the Overlay page. Off hides the sign while parked; it comes back as soon as you drive. Previews still work.
 - The hidden sign tab has three looks to pick on the Overlay page: Flag, Ring pill and Plate. The number on it is bigger.
 
 ## 0.12.2
+In brief: The regen part of the power bar is about a third, with its own length slider.
 Changed
 - The regen part of the power bar now shows about a third by default, like the car's own screen, with a "Regen length" slider on the Power bar page.
 
 ## 0.12.1
+In brief: A smoother power bar, and About shows the window size.
 New
 - About shows the size of the app's window and its system bars, so the real numbers on the car can be read.
 Changed
 - The power bar moves smoothly and shows nothing at rest.
 
 ## 0.12.0
+In brief: A new power bar showing acceleration and regen.
 New
 - A power bar shows acceleration (from the accelerator pedal) and regen (on/off, or from the brake pedal if chosen). On the centre screen it is a bar you long-press and drag; on the HUD it is placed on the Layout page.
 - A "Power bar" Settings page sets orientation, length, thickness, ends, style, colours, background, "Full bar at", "Full regen at" and smoothing.
 - Where the HUD has no room, the bar is drawn shorter.
 
 ## 0.11.1
+In brief: A new home screen, turn signal arrows on the HUD and a new Settings layout.
 New
 - A new home screen with cards and status chips, a feature picker in Settings, and a logo in the icon colours.
 - The HUD can show turn-signal arrows. A "Turn signals" switch turns them on, and the Layout page places them with "Match height" and "Match distance from edges".
@@ -750,6 +911,7 @@ Changed
 - Settings has a new frame and side menu. The look page is split into Sign, Edge and Colours, and the sign colour is on the Sign page.
 
 ## 0.11.0
+In brief: The speed sign stays on over any app and in every gear, with controls in the notification.
 New
 - The speed sign starts on any app screen and stays in every gear. Only Exit, the notification's Stop or the screen going to sleep end it.
 - Developer switch "Keep the sign when the screen sleeps".
@@ -760,6 +922,7 @@ Fixed
 - Car readings: a step now ends when its watch service stops.
 
 ## 0.10.3
+In brief: Setup opens on first start, the speed limit starts with the app and the home shows drive and gear.
 Fixed
 - The guided setup now opens on the first start, and after What's new on an update if it was never finished.
 - The speed limit starts when the app opens.
@@ -773,6 +936,7 @@ Changed
 - Car readings: the drive step watches every reading and takes "I just did" taps.
 
 ## 0.10.2 DRAFT
+In brief: New HUD sign places, 20 chimes, a snooze length and guided setup.
 New
 - Four places for the HUD sign: left, beside the gear, right of the gear and bottom right. They follow the gear when navigation moves it.
 - A finer HUD screen check with a line every 5 px.
@@ -786,6 +950,7 @@ Changed
 - Car readings: the background watch starts On in all three watch steps.
 
 ## 0.10.0 DRAFT
+In brief: A What's new page, a sign you can place anywhere and a HUD Layout page.
 New
 - A What's new page shows after each update, and opens again from About.
 - The speed sign and its rail can be placed anywhere on the screen, with snapping to the edges if you choose.
@@ -796,23 +961,28 @@ Changed
 - Car readings looks like the rest of the app, follows day and night, and shows only in developer mode (tap the version line in About 7 times).
 
 ## 0.9.4 DRAFT
+In brief: The editor map draws much faster.
 Changed
 - The editor map draws the whole map fast. Zoomed far out (17 to 100 km wide) it leaves out most small streets; main roads stay.
 
 ## 0.9.3
+In brief: The top panel darkens at night, and Settings and the map keep your place.
 Fixed
 - The top panel now turns dark with the car's automatic night switch.
 - Settings and the map keep your open page and place when the screen refreshes.
 
 ## 0.9.2
+In brief: The HUD speed sign starts smaller.
 Changed
 - The speed sign on the HUD starts smaller, at 45 percent. Your saved size stays.
 
 ## 0.9.1
+In brief: The HUD guide labels all four corners.
 New
 - The HUD guide shows a label in all four corners.
 
 ## 0.9.0
+In brief: Speed limits for Peninsular Malaysia, and a faster editor map.
 New
 - Speed limits for Peninsular Malaysia, next to Singapore.
 - Roads without a limit in Malaysia show the sign with a dash, and no warning.

@@ -50,6 +50,7 @@ final class PlanGrid {
                                 m.put(SettingsCodec.POWER_REGEN_COLOUR, COLOURS[pair][1]);
                                 m.put(SettingsCodec.POWER_METER_LABELS, labels == 1);
                                 m.put(SettingsCodec.POWER_RISE_GLOW, glow == 1);
+                                m.put(SettingsCodec.POWER_COLOUR_MODE, 0);
                                 PowerBar.Look look = PowerBar.look(m);
                                 CRC32 crc = new CRC32();
                                 for (double[] s : SHARES) {

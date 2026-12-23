@@ -244,7 +244,7 @@ public final class SettingsStructureTests {
                 SettingsCodec.POWER_EDGE_REACH, SettingsCodec.POWER_VIS_HUD, SettingsCodec.POWER_OP_HUD), keys(SettingsPages.POWER_HUD));
         eq(set(SettingsCodec.OSM, SettingsCodec.CAR, SettingsCodec.HUD_SOURCE, SettingsCodec.LIMIT_STALE, SettingsCodec.SIGN_BADGE, SettingsCodec.GPS_FALLBACK, SettingsCodec.CAR_STALE),
                 keys(SettingsPages.SOURCES));
-        eq(set(SettingsCodec.HUD_ON, SettingsCodec.HUD_SIZE, SettingsCodec.SIGN_OP_HUD, SettingsCodec.SIGN_NOLIMIT_HUD, SettingsCodec.SIGN_FADE_NOT_HUD, SettingsCodec.SIGN_FADE_NOT_PCT_HUD,
+        eq(set(SettingsCodec.HUD_ON, SettingsCodec.HUD_SIZE, SettingsCodec.SIGN_OP_HUD, SettingsCodec.HUD_SIGN_WHITE, SettingsCodec.SIGN_NOLIMIT_HUD, SettingsCodec.SIGN_FADE_NOT_HUD, SettingsCodec.SIGN_FADE_NOT_PCT_HUD,
                 SettingsCodec.SIGN_FADE_NOT_S_HUD, SettingsCodec.SIGN_FADE_SAME_HUD, SettingsCodec.SIGN_FADE_SAME_PCT_HUD, SettingsCodec.SIGN_FADE_SAME_S_HUD), keys(SettingsPages.SPEED_HUD));
         eq(set(SettingsCodec.HUD_INSET_LEFT, SettingsCodec.HUD_INSET_TOP, SettingsCodec.HUD_INSET_RIGHT, SettingsCodec.HUD_INSET_BOTTOM, SettingsCodec.HUD_AREA_FULL), keys(SettingsPages.DISPLAY_HUD));
         eq(set(SettingsCodec.SHOW_AGE, SettingsCodec.SHOW_IN_P, SettingsCodec.OPACITY, SettingsCodec.RAIL_SIZE, SettingsCodec.RAIL_EXPANDED, SettingsCodec.SHOW_OVER_OWN, SettingsCodec.SNAP, SettingsCodec.TAB_LOOK),
@@ -341,7 +341,7 @@ public final class SettingsStructureTests {
 
     static void row10ResetHidden() throws Exception {
         for (int p = 0; p < SettingsPages.KEYS.length; p++) {
-            eq(p != SettingsPages.ABOUT && p != SettingsPages.CHARGING, SectionKeys.resets(p));   // Layout resets its Car blockage switch (layout-boxes L4, merged in rc-0129)
+            eq(p != SettingsPages.ABOUT && p != SettingsPages.CHARGING && p != SettingsPages.MAPS, SectionKeys.resets(p));   // Layout resets its Car blockage switch (layout-boxes L4, merged in rc-0129)
         }
         check(member("SettingsActivity", "private void open(int index)").contains("resetSection.setVisibility(SectionKeys.resets(page)?View.VISIBLE:View.GONE);"), "the button is hidden where nothing resets");
     }
@@ -369,8 +369,8 @@ public final class SettingsStructureTests {
         check(!icon.contains("SettingsPages.SPEED)") && !icon.contains("SettingsPages.COLOURS") && !icon.contains("SettingsPages.OVERLAY"), "no icon for a page that is gone");
         eq(9, SettingsPages.FEATURES.length);
         for (SettingsPages.Feature f : SettingsPages.FEATURES) {
-            // Speed limit has seven pages with Cameras under Speed limit (A6)
-            check(f.pages.length <= 7, f.name + " has at most 7 menu items");
+            // Speed limit has eight pages with Cameras and Maps under Speed limit
+            check(f.pages.length <= 8, f.name + " has at most 8 menu items");
         }
         // SKIPPED here (screen only): the menus and the top bar fit at 849 and 697 dp, font 1.0 and 1.3 (row 12)
     }
@@ -563,12 +563,16 @@ public final class SettingsStructureTests {
         // Edge and Sign
         String visual = flat(code("VisualPage"));
         check(visual.contains("Applies.edgeRows(l)") && visual.contains("Applies.signGrows(l)") && visual.contains("Applies.numberGrows(l)") && visual.contains("Applies.glowStrength(l)"), "the look rows ask Applies");
-        eq(4, count(visual, "edgeOn));")); // Where, Style, Strength, Colour
+        eq(5, count(visual, "edgeOn));")); // Where, Style, Strength, Colour, Police notice
     }
 
     static void ss4HiddenNotGreyed() throws Exception {
         String dep = flat(code("Dependents"));
-        check(dep.contains("row.setVisibility(on?View.VISIBLE:View.GONE);") && dep.contains("rows.get(i).setVisibility(on?View.VISIBLE:View.GONE);"), "a dependent row is GONE");
+        check(dep.contains("returnadd(row,rule,View.GONE);") && dep.contains("row.setVisibility(on?View.VISIBLE:hidden);") && dep.contains("rows.get(i).setVisibility(on?View.VISIBLE:off.get(i));"), "a dependent row is GONE");
+        // only a row that keeps its place is INVISIBLE, and only the Gear tones gap asks for that (R80)
+        check(dep.contains("returnadd(row,rule,View.INVISIBLE);") && dep.split("View.INVISIBLE", -1).length == 2, "one way to keep a row's place");
+        eq(1, count(flat(code("SettingsActivity")), "widgets.dependentKept("));
+        eq(3, count(flat(code("SettingsActivity")), "keptGear("));
         check(!dep.contains("setAlpha") && !dep.contains("setEnabled") && !dep.contains("DIM"), "never greyed or dimmed");
         // hiding writes nothing: the helper knows no store, and the rules are pure functions of what is read
         for (String store : new String[] {"AppPrefs", "SharedPreferences", "putNumber", "putBool", "putString", "resetKeys", "restore", "storeLooks", "writeHud", "remove("}) {

@@ -82,11 +82,12 @@ public final class SettingsTidyTests {
 
     private static void gearOrder() throws Exception {
         String page = gearPage();
-        int[] order = {at(page, "lead(nowLine("), at(page, "add(widgets.toggle(\"Gear tones\""), at(page, "join(whenGear(widgets.choice(\"Tone for\""),
-            at(page, "add(whenGear(widgets.choice(\"Play\""), at(page, "join(whenGear(gapRow(SettingsCodec.GEAR_GAP_ALL, true, 0), Applies.Gear.ALL_GAP"),
-            at(page, "add(whenGear(widgets.slider(\"Volume\""), at(page, "add(whenGear(channelLine()"), at(page, "add(whenGear(widgets.slider(\"Settle time\""),
-            at(page, "add(whenGear(gearPlayOn(), Applies.Gear.ALL_PLAY"), at(page, "join(whenGear(toneGrid(\"Tone\", SettingsCodec.GEAR_TONE_ALL, -1), Applies.Gear.ALL_TONE"),
-            at(page, "add(whenGear(gearCard(), Applies.Gear.EACH_PICK"), at(page, "add(whenGear(widgets.note(\"The over-limit chime always wins")};
+        // R80: the lead, then the side column (Volume, Settle time, Channel, note), then what plays in the wide one
+        int[] order = {at(page, "lead(nowLine("), at(page, "lead(widgets.toggle(\"Gear tones\""), at(page, "add(whenGear(widgets.slider(\"Volume\""),
+            at(page, "add(whenGear(widgets.slider(\"Settle time\""), at(page, "add(whenGear(channelLine()"), at(page, "add(whenGear(widgets.note(\"The over-limit chime always wins"),
+            at(page, "rightFrom = joins.size();"), at(page, "add(whenGear(widgets.choice(\"Tone for\""), at(page, "add(whenGear(gearPlayOn(), Applies.Gear.ALL_PLAY"),
+            at(page, "add(whenGear(new PairRow(this, widgets.choice(\"Play\""), at(page, "keptGear(gapRow(SettingsCodec.GEAR_GAP_ALL, true, 0), Applies.Gear.ALL_GAP"),
+            at(page, "join(whenGear(toneGrid(\"Tone\", SettingsCodec.GEAR_TONE_ALL, -1), Applies.Gear.ALL_TONE"), at(page, "add(whenGear(gearCard(), Applies.Gear.EACH_PICK")};
         for (int i = 1; i < order.length; i++) {
             check(order[i] > order[i - 1], "row " + i + " is after row " + (i - 1));
         }

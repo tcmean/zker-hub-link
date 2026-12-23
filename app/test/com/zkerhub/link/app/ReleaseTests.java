@@ -43,6 +43,8 @@ public final class ReleaseTests {
         run("N1 to N7: the first open: fresh, update from a build that stored nothing, numeric compare, same version, downgrade", ReleaseTests::firstOpen);
         run("N3, N5: what the page lists, newest first, only versions above the last seen and up to the installed", ReleaseTests::listed);
         run("C4: a bad changelog fails: duplicate, unknown heading, empty heading, bad version, stray text", ReleaseTests::badChangelog);
+        run("R77 the reader takes one summary before the first heading", ReleaseTests::summaries);
+        run("R77 every bundled version has a short summary, shown before the groups", ReleaseTests::bundledSummaries);
         run("C1 to C3, C6: the bundled changelog parses, has the build's version, keeps the approved text, lists the drafts", ReleaseTests::bundled);
         run("D1, D8 to D10, N8, N10: developer mode and What's new are wired through the stored keys, Reset leaves them", ReleaseTests::wiring);
         if (!failures.isEmpty()) {
@@ -203,6 +205,45 @@ public final class ReleaseTests {
         List<Changelog.Entry> ok = Changelog.parse("## 0.9.3 DRAFT\nFixed\n- a\n");
         check(ok.get(0).draft, "the DRAFT mark is kept");
         check(!Changelog.parse("## 0.9.3\nFixed\n- a\n").get(0).draft, "an approved entry is not a draft");
+    }
+
+    private static void summaries() {
+        eq(null, Changelog.parse("## 0.9.3\nFixed\n- a\n").get(0).summary);
+        eq("Short.", Changelog.parse("## 0.9.3\nIn brief: Short.\nFixed\n- a\n").get(0).summary);
+        List<Changelog.Entry> two = Changelog.parse("## 0.9.3\nIn brief: Old.\nFixed\n- a\n## 0.9.4\nNew\n- b\n");
+        eq(null, two.get(0).summary);
+        eq("Old.", two.get(1).summary);
+        String[] bad = {
+            "## 0.9.3\nIn brief: a\nIn brief: b\nFixed\n- a\n",
+            "## 0.9.3\nIn brief:\nFixed\n- a\n",
+            "## 0.9.3\nIn brief:   \nFixed\n- a\n",
+            "## 0.9.3\nFixed\nIn brief: a\n- a\n",
+            "## 0.9.3\nFixed\n- a\nIn brief: a\n",
+            "In brief: a\n## 0.9.3\nFixed\n- a\n",
+            "## 0.9.3\nIn brief: a\n",
+        };
+        for (String text : bad) {
+            try {
+                Changelog.parse(text);
+                throw new AssertionError("accepted: " + text.replace("\n", "|"));
+            } catch (IllegalArgumentException expected) {
+                // refused
+            }
+        }
+    }
+
+    private static void bundledSummaries() throws Exception {
+        List<String> missing = new ArrayList<>();
+        for (Changelog.Entry e : Changelog.parse(read("res/raw/changelog.txt"))) {
+            if (e.summary == null || e.summary.length() > 160) {
+                missing.add(e.version);
+            }
+        }
+        check(missing.isEmpty(), "no summary, or over 160 characters: " + missing);
+        String view = read("src/com/zkerhub/link/app/WhatsNewView.java").replaceAll("\\s+", "");
+        int head = view.indexOf("card.addView(head);");
+        int brief = view.indexOf("if(e.summary!=null){TextViewbrief=Ui.text(c,e.summary,false,false);brief.setTypeface(Typeface.DEFAULT_BOLD);card.addView(brief,Ui.below(c,-1));}");
+        check(head >= 0 && brief > head && brief < view.indexOf("for(intg=0;g<Changelog.GROUPS.length;g++)"), "under the version's title, before the groups, bold, in the main text colour");
     }
 
     private static void bundled() throws Exception {

@@ -446,7 +446,7 @@ final class VisualPage {
                             set(edited().toBuilder().strength((int) value).build());
                         }
                     }, Widgets.fixed(WarningLook.DEFAULT.strength), Widgets.withUnit(" %")), edgeOn));
-            add(panel, when(group("Colour", "", new String[] {"Red", "Orange", "Amber", "Yellow", "Magenta", "Blue", "White"}, null,
+            add(panel, when(group("Colour", "", WizardModel.EDGE_COLOUR_NAMES, null,
                     Theme.edge.clone(), new Index() {
                         @Override
                         public int of(WarningLook l) {
@@ -458,6 +458,7 @@ final class VisualPage {
                             return l.toBuilder().edgeColour(WarningLook.EdgeColour.values()[i]).build();
                         }
                     }), edgeOn));
+            add(panel, when(widgets.note(Theme.EDGE_POLICE_NOTICE), edgeOn));
         }
     }
 
@@ -732,6 +733,7 @@ final class VisualPage {
 
     /** Day or night changed: the tiles take the colours again. */
     void restyle() {
+        SignRenderer.setHudWhiteFace(prefs.hudSignWhite());
         if (screenTile != null) {
             screenTile.restyle();
             hudTile.restyle();

@@ -462,6 +462,7 @@ public final class HudLayoutTests {
     static void defaults() throws Exception {
         for (HudMode mode : HudMode.values()) {
             Map<String, Object> m = new HashMap<>();
+            m.put(SettingsCodec.POWER_HUD_LOOK, PowerBar.LOOK_BAR);
             int[] a = HudPlaces.area(m);
             int[] bar = PowerHud.box(m, mode);
             int across = mode == HudMode.DYNAMIC ? 650 : 460;
@@ -471,6 +472,7 @@ public final class HudLayoutTests {
             eq(Arrays.asList(a[0] + a[2] - 50, a[1] + 20), Arrays.asList(ar[1][0] + ar[1][2], ar[1][1]));
             // follows the insets (area-relative, O-B)
             Map<String, Object> m2 = new HashMap<>();
+            m2.put(SettingsCodec.POWER_HUD_LOOK, PowerBar.LOOK_BAR);
             m2.put(SettingsCodec.HUD_INSET_LEFT, 200);
             m2.put(SettingsCodec.HUD_INSET_TOP, 30);
             m2.put(SettingsCodec.HUD_INSET_BOTTOM, 100);
@@ -483,6 +485,7 @@ public final class HudLayoutTests {
             eq(Arrays.asList(across, 310), Arrays.asList(t.at()[0], t.at()[1]));
             // stored values stay, and reading writes nothing
             Map<String, Object> st = new HashMap<>();
+            st.put(SettingsCodec.POWER_HUD_LOOK, PowerBar.LOOK_BAR);
             st.put(SettingsCodec.POWER_HUD_LEN, 120);
             st.put(SettingsCodec.POWER_HUD_KEYS[mode.ordinal()][0], 150);
             st.put(SettingsCodec.POWER_HUD_KEYS[mode.ordinal()][1], 200);
@@ -503,13 +506,19 @@ public final class HudLayoutTests {
             }
             eq(Arrays.asList(a[0] + across, a[1] + 310), Arrays.asList(PowerHud.box(st, mode)[0], PowerHud.box(st, mode)[1]));
             eq(a[0] + 50, HudArrows.boxes(st, mode)[0][0]);
+            // default HUD look is Tape ladder: 465/85 from bottom in Standard & Dynamic, 280/85 in Navigation
+            Map<String, Object> def = new HashMap<>();
+            int[] lb = PowerHud.box(def, mode);
+            int wantX = mode == HudMode.NAVIGATION ? 280 : 465;
+            eq(Arrays.asList(a[0] + wantX, a[1] + a[3] - lb[3] - 85), Arrays.asList(lb[0], lb[1]));
         }
         // a vertical bar and a meter use the same anchor, then the existing clamp into the area (O-C)
         Map<String, Object> v = new HashMap<>();
+        v.put(SettingsCodec.POWER_HUD_LOOK, PowerBar.LOOK_BAR);
         v.put(SettingsCodec.POWER_HUD_ORIENT, 1);
         int[] va = HudPlaces.area(v);
         int[] vb = PowerHud.box(v, HudMode.STANDARD);
-        eq(va[0] + 380, vb[0]);
+        eq(va[0] + Theme.POWER_HUD_VERT_DEFAULT_ACROSS, vb[0]);
         check(vb[1] + vb[3] <= va[1] + va[3] && vb[1] >= va[1], "the vertical bar is clamped into the area");
         // the numbers live in Theme only
         eq(460, Theme.POWER_HUD_DEFAULT_ACROSS);

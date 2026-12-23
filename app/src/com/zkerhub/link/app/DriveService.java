@@ -82,6 +82,9 @@ public final class DriveService extends Service {
     /** The sign follows the car's HUD mode (S129f, S131): this drive's listener, and whether it holds the shared poll of the Dynamic switch. */
     private HudModes.Listener modeListener;
     private boolean modeHeld;
+    private MapCache.Listener packListener;
+    private String switchingToPack;
+    private long lastRegionCheckMs;
     private ChimePlayer chime;
     /** The gear tones' own 100 ms read of the gear, running only while their switch is on and this drive runs (gear-tones G3, G7 N1). */
     private GearToneFeed gearTones;
@@ -110,6 +113,7 @@ public final class DriveService extends Service {
     /** The channel the notification posts on, chosen once when the drive starts (N2e), so a change on the About page waits for the next drive. */
     private String notifChannel = CHANNEL;
     private boolean night;
+    private boolean hudWhiteFace;
     private int opacity = Theme.OPACITY_DEFAULT;
 
     /** True from the moment the rail is up until the service ends. Dies with the process, so a kill shows "Stopped" (F7). */
@@ -314,6 +318,30 @@ public final class DriveService extends Service {
         camSpeaker = new CameraSpeaker(this);
         syncCameras();
         controller.setCameras(cameras);
+        packListener = new MapCache.Listener() {
+            @Override
+            public void onPackChanged(final PackMeta meta, final OsmLimits limits, final CameraFile cams) {
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+                    @Override
+                    public void run() {
+                        switchingToPack = null;
+                        if (controller != null) {
+                            controller.reading(false);
+                            controller.setMap(limits);
+                        }
+                        if (cameras != null) {
+                            cameras.setFile(cams);
+                        }
+                        refresh();
+                    }
+                });
+            }
+        };
+        MapCache.addListener(packListener);
+        // A read that ended before the listener was there
+        controller.reading(MapCache.waiting());
+        controller.setMap(MapCache.limits(this));
+        cameras.setFile(MapCache.cameras(this));
         window = new RailWindow(this);
         placer = new RailPlacer(this, window, prefs, new Runnable() {
             @Override
@@ -903,6 +931,12 @@ public final class DriveService extends Service {
     private void restyle(Options options) {
         boolean nightNow = isNight(options);
         int glow = prefs.glowStrength();
+        boolean hudWhite = prefs.hudSignWhite();
+        if (hudWhite != hudWhiteFace || hudWhite != SignRenderer.hudWhiteFace()) {
+            hudWhiteFace = hudWhite;
+            SignRenderer.setHudWhiteFace(hudWhite);
+            hud.restyle();
+        }
         if (nightNow != night || options.opacity != opacity || glow != Theme.glowPct) {
             night = nightNow;
             opacity = options.opacity;
@@ -1036,7 +1070,52 @@ public final class DriveService extends Service {
         applyHud();
         gearTones.apply();
         controller.tick();
+        checkRegionForGps();
         refresh();
+    }
+
+    /** Auto-switches to another installed regional pack if GPS crosses clearly past a border (with hysteresis). */
+    private void checkRegionForGps() {
+        // A drive without a map asks again, one map enabled or many: after memory ran out the holder reads once a minute at most (R70 c)
+        MapCache.limits(this);
+        if (!prefs.mapAutoSwitch()) {
+            return;
+        }
+        long now = Anim.now();
+        if (now - lastRegionCheckMs < Theme.MAP_CONFIRM_MS || switchingToPack != null) {
+            return;
+        }
+        lastRegionCheckMs = now;
+        CarInputs.Fix loc = ApproxLocation.cached(this);
+        if (loc == null) {
+            return;
+        }
+        java.util.List<PackMeta> installed = MapCache.choosable(this);
+        if (installed.size() <= 1) {
+            return;
+        }
+        String current = MapCache.activeId(this);
+        final String want = RegionSelector.pick(loc.lat, loc.lon, current, installed);
+        if (want == null || want.equals(current)) {
+            return;
+        }
+        switchingToPack = want;
+        final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                MapCache.switchTo(DriveService.this, want);
+                // A switch that failed tells nobody: asked again later, not held back for good
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        switchingToPack = null;
+                    }
+                });
+            }
+        });
+        t.setDaemon(true);
+        t.start();
     }
 
     private void refresh() {
@@ -1163,6 +1242,10 @@ public final class DriveService extends Service {
         if (modeListener != null) {
             HudModes.shared().unlisten(modeListener);
             modeListener = null;
+        }
+        if (packListener != null) {
+            MapCache.removeListener(packListener);
+            packListener = null;
         }
         if (modeHeld) {
             HudModeFeed.real().release();

@@ -37,12 +37,13 @@ final class AboutCredits {
             + "Software.";
     static final String FONT = "Sprint timer digits: Titillium Web Bold (SIL Open Font License 1.1).";
     static final String OSM = "© OpenStreetMap contributors, available under the Open Database Licence, https://www.openstreetmap.org/copyright";
-    static final String DATA_BUILT = "The databases limits.bin, mapbg.bin and sg_cameras.bin were built from these sources: "
-            + "the OpenStreetMap parts (sg_cameras.bin covers Singapore and Peninsular Malaysia) are under the ODbL 1.0, the data.gov.sg parts under the Singapore Open Data Licence 1.0.";
+    static final String DATA_BUILT = "The bundled databases (limits.bin, mapbg.bin, sg_cameras.bin covering Singapore and Peninsular Malaysia) and "
+            + "downloadable regional map packs (Singapore, Malaysia and Australia, built from Geofabrik extracts at https://download.geofabrik.de/) "
+            + "are under the ODbL 1.0 for OpenStreetMap parts, and the Singapore Open Data Licence 1.0 for data.gov.sg parts.";
 
     static final String[] SODL = {
-        sodl("Location of Speed Cameras in Singapore", "5 November 2026", "Singapore Police Force"),
-        sodl("Singapore Police Force Mobile Speed Cameras", "5 November 2026", "Singapore Police Force"),
+        sodl("Location of Speed Cameras in Singapore", "22 December 2026", "Singapore Police Force"),
+        sodl("Singapore Police Force Mobile Speed Cameras", "22 December 2026", "Singapore Police Force"),
         sodl("LTA School Zone", "2026", "Land Transport Authority"),
     };
 
@@ -63,7 +64,12 @@ final class AboutCredits {
             + "lisindima/GeelyDiagnostics, no licence stated, https://github.com/lisindima/GeelyDiagnostics - the decimal id family on other Geely cars." + "\n"
             + "Evilk9088/Navi-Link, no licence stated, https://github.com/Evilk9088/Navi-Link - the description of the Amap navigation broadcast." + "\n"
             + "AndyShaman/BYDMate, PolyForm Noncommercial 1.0.0, https://github.com/AndyShaman/BYDMate - the description of the Amap navigation broadcast." + "\n"
-            + "maxim-saplin/ynavi-zee, no licence stated, https://github.com/maxim-saplin/ynavi-zee - cluster and HUD projection through the Car App Library.";
+            + "mrmees/open-android-auto, no licence stated, https://github.com/mrmees/open-android-auto - what a phone sends a car over Android Auto." + "\n"
+            + "maxim-saplin/ynavi-zee, no licence stated, https://github.com/maxim-saplin/ynavi-zee - cluster and HUD projection through the Car App Library." + "\n"
+            + "Michael Wilson (ZEEKR 7X Australia Facebook group) - Australian map preparation pipeline using Geofabrik extracts and osmium-tool." + "\n"
+            + "Community feedback and ideas" + "\n"
+            + "Members of the Zeekr 7X SG WhatsApp group" + "\n"
+            + "Members of Zeekr Owners Community Malaysia (ZOCM)";
 
     /** The short data credit under the hub and on the camera page: OSM with its licence link, and the three data.gov.sg datasets. */
     static final String SHORT = OSM + "\n"

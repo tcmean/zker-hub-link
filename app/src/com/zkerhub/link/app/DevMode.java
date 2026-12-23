@@ -11,6 +11,8 @@ final class DevMode {
     static final String KEEP_NOTE = "For testing. Off: sleep ends the sign.";
     static final String KEEP_CHECKS_LABEL = "Keep screen tests while driving";
     static final String KEEP_CHECKS_NOTE = "For supervised testing only: screen checks keep running while the car moves.";
+    static final String TEST_BUILDS_LABEL = "Include test builds";
+    static final String TEST_BUILDS_NOTE = "Check for updates also offers pre-release builds.";
     static final String OFF_LABEL = "Developer mode";
 
     /** What one tap did: whether developer mode is now on, and the line to show under the version (empty for none). */

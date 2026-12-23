@@ -201,9 +201,18 @@ final class HudPage {
                         return SettingsCodec.itemOpacity(prefs.hudStored(), SettingsCodec.SIGN_OP_HUD);
                     }
                 }, Widgets.fixed(Theme.ITEM_OPACITY_DEFAULT), Widgets.withUnit(" %")), Ui.cardBelow(context, -1));
+        page.addView(widgets.choice("Sign face", "White background with black text inside the ring on the HUD",
+                SettingsCodec.HUD_SIGN_WHITE, new long[] {0, 1},
+                new String[] {"Black", "White"}, new Widgets.Value() {
+                    @Override
+                    public long get() {
+                        return prefs.hudSignWhite() ? 1 : 0;
+                    }
+                }, true), Ui.cardBelow(context, -1));
         widgets.watch(new Runnable() {
             @Override
             public void run() {
+                SignRenderer.setHudWhiteFace(prefs.hudSignWhite());
                 if (preview.isOpen()) {
                     previewArrows();
                 }

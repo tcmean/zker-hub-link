@@ -995,7 +995,7 @@ final class EveryValueTests {
         check(!every.contains("registerListener") && !every.contains("Handler"), "no listener");
         // no new permission
         String manifest = new String(Files.readAllBytes(probeDir.resolve("AndroidManifest.xml")), StandardCharsets.UTF_8);
-        eq(7, countOf(manifest, "<uses-permission"));
+        eq(9, countOf(manifest, "<uses-permission"));
         // the background list gains this one step and nothing else
         String guided = code(dir.resolve("GuidedSession.java"));
         eq(new TreeSet<>(Arrays.asList("acLimit", "drive", "everyValue", "explore", "factory360", "navSweep", "rawCapture", "regenSweep", "sentry", "signSpeed", "turnSignal")),

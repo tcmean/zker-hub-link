@@ -93,7 +93,9 @@ final class PowerHud {
             return clampPlace(area[0] + (area[2] - w) / 2, area[1] + (area[3] - h) / 2, w, h, area);
         }
         if (group == PowerBar.GROUP_VERTICAL) {
-            return clampPlace(area[0] + Theme.POWER_HUD_VERT_DEFAULT_ACROSS, area[1] + Theme.POWER_HUD_VERT_DEFAULT_DOWN, w, h, area);
+            int across = mode == HudMode.NAVIGATION ? Theme.POWER_HUD_VERT_DEFAULT_ACROSS_NAV : Theme.POWER_HUD_VERT_DEFAULT_ACROSS;
+            int down = Math.max(0, area[3] - h - Theme.POWER_HUD_VERT_DEFAULT_DOWN);
+            return clampPlace(area[0] + across, area[1] + down, w, h, area);
         }
         return clampPlace(area[0] + (mode == HudMode.DYNAMIC ? Theme.POWER_HUD_DEFAULT_ACROSS_DYNAMIC : Theme.POWER_HUD_DEFAULT_ACROSS), area[1] + Theme.POWER_HUD_DEFAULT_DOWN, w, h, area);
     }

@@ -133,7 +133,11 @@ final class ChargeBarView extends View {
         if (!Double.isNaN(limit)) {
             float limitX = xAt(limit, left, right);
             paint.setColor(Theme.pageInk);
-            c.drawRect(limitX - density, top, limitX + density, bottom, paint);
+            float dash = Theme.SPACE_XS_DP * density;
+            float step = dash + dash;
+            for (float y = top; y < bottom; y += step) {
+                c.drawRect(limitX - density, y, limitX + density, Math.min(bottom, y + dash), paint);
+            }
         }
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(Theme.CARD_BORDER_DP * density);

@@ -41,6 +41,10 @@ final class MapBackground {
     private static final double SAME_PLACE_M = 5000;
 
     private final MapGeometry geo;
+    private final double[] fineBox;
+    private final double[] coarseBox;
+    private final String[] landmarkNames;
+    private final double[][] landmarkAt;
     private final float fineMinX;
     private final float fineMinY;
     private final float fineMaxX;
@@ -62,34 +66,47 @@ final class MapBackground {
     private int[] nameKinds = new int[0];
     private String[] nameTexts = new String[0];
 
-    private MapBackground(MapGeometry geo) {
+    private MapBackground(MapGeometry geo, double[] fineBox, double[] coarseBox, String[] landmarkNames, double[][] landmarkAt) {
         this.geo = geo;
-        fineMinX = (float) geo.xOf(FINE_BOX[1]);
-        fineMinY = (float) geo.yOf(FINE_BOX[0]);
-        fineMaxX = (float) geo.xOf(FINE_BOX[3]);
-        fineMaxY = (float) geo.yOf(FINE_BOX[2]);
+        this.fineBox = fineBox != null && fineBox.length == 4 ? fineBox : FINE_BOX;
+        this.coarseBox = coarseBox != null && coarseBox.length == 4 ? coarseBox : COARSE_BOX;
+        this.landmarkNames = landmarkNames != null ? landmarkNames : LANDMARK_NAMES;
+        this.landmarkAt = landmarkAt != null ? landmarkAt : LANDMARK_AT;
+        fineMinX = (float) geo.xOf(this.fineBox[1]);
+        fineMinY = (float) geo.yOf(this.fineBox[0]);
+        fineMaxX = (float) geo.xOf(this.fineBox[3]);
+        fineMaxY = (float) geo.yOf(this.fineBox[2]);
     }
 
-    /** Reads a stream whole and parses it: see {@link #parse}. An unreadable stream is an {@link IOException}. */
+    /** Reads a stream whole and parses it with the bundled SG+MY boxes and landmarks. */
     static MapBackground load(java.io.InputStream in, MapGeometry geo) throws java.io.IOException {
+        return load(in, geo, FINE_BOX, COARSE_BOX, LANDMARK_NAMES, LANDMARK_AT);
+    }
+
+    /** Reads a stream whole and parses it with the given region pack's boxes and landmarks. */
+    static MapBackground load(java.io.InputStream in, MapGeometry geo, double[] fineBox, double[] coarseBox, String[] landmarkNames, double[][] landmarkAt) throws java.io.IOException {
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
         byte[] buffer = new byte[1 << 14];
         for (int n = in.read(buffer); n >= 0; n = in.read(buffer)) {
             out.write(buffer, 0, n);
         }
-        return parse(out.toByteArray(), geo);
+        return parse(out.toByteArray(), geo, fineBox, coarseBox, landmarkNames, landmarkAt);
     }
 
     /** The background in the file, placed in the metres of {@code geo}, or null when the file is not one (no background is then drawn). */
     static MapBackground parse(byte[] b, MapGeometry geo) {
+        return parse(b, geo, FINE_BOX, COARSE_BOX, LANDMARK_NAMES, LANDMARK_AT);
+    }
+
+    static MapBackground parse(byte[] b, MapGeometry geo, double[] fineBox, double[] coarseBox, String[] landmarkNames, double[][] landmarkAt) {
         try {
-            return read(b, geo);
+            return read(b, geo, fineBox, coarseBox, landmarkNames, landmarkAt);
         } catch (RuntimeException e) {
             return null;
         }
     }
 
-    private static MapBackground read(byte[] b, MapGeometry geo) {
+    private static MapBackground read(byte[] b, MapGeometry geo, double[] fineBox, double[] coarseBox, String[] landmarkNames, double[][] landmarkAt) {
         if (b == null || b.length < 6 || b[0] != 'S' || b[1] != 'G' || b[2] != 'B' || b[3] != 'G' || b[4] != 1) {
             return null;
         }
@@ -149,7 +166,7 @@ final class MapBackground {
             at[0] += len;
             places.add(new int[] {kind, la, lo, texts.size() - 1});
         }
-        MapBackground bg = new MapBackground(geo);
+        MapBackground bg = new MapBackground(geo, fineBox, coarseBox, landmarkNames, landmarkAt);
         bg.build(land, border);
         bg.names(places, texts);
         return bg;
@@ -190,7 +207,7 @@ final class MapBackground {
             Pieces coastI = new Pieces();
             for (int[] r : land.get(0)) {
                 ring.begin();
-                thin(r, SPACING_M[band], ring, COARSE_BOX, coastO, coastI);
+                thin(r, SPACING_M[band], ring, coarseBox, coastO, coastI);
             }
             landPts[band] = ring.points.array();
             landStart[band] = ring.starts();
@@ -209,7 +226,7 @@ final class MapBackground {
         Pieces coastI = new Pieces();
         for (int[] r : land.get(1)) {
             ring.begin();
-            thin(r, 0, ring, FINE_BOX, coastO, coastI);
+            thin(r, 0, ring, fineBox, coastO, coastI);
         }
         finePts = ring.points.array();
         fineStart = ring.starts();
@@ -384,12 +401,13 @@ final class MapBackground {
         }
     }
 
-    /** The fixed list: every place is kept, with its own English name. */
+    /** The region's landmarks: every place is kept, with its own English name. */
     private void addLandmarks(List<float[]> xy, List<Integer> kinds, List<String> keep) {
-        for (int n = 0; n < LANDMARK_NAMES.length; n++) {
-            xy.add(new float[] {(float) geo.xOf(LANDMARK_AT[n][1]), (float) geo.yOf(LANDMARK_AT[n][0])});
+        int count = Math.min(landmarkNames.length, landmarkAt.length);
+        for (int n = 0; n < count; n++) {
+            xy.add(new float[] {(float) geo.xOf(landmarkAt[n][1]), (float) geo.yOf(landmarkAt[n][0])});
             kinds.add(LANDMARK);
-            keep.add(LANDMARK_NAMES[n]);
+            keep.add(landmarkNames[n]);
         }
     }
 
@@ -457,8 +475,9 @@ final class MapBackground {
                 return true;
             }
         }
-        for (int n = 0; n < LANDMARK_NAMES.length; n++) {
-            if (Math.hypot(geo.xOf(LANDMARK_AT[n][1]) - x, geo.yOf(LANDMARK_AT[n][0]) - y) < SAME_PLACE_M && sharesWord(text, LANDMARK_NAMES[n])) {
+        int count = Math.min(landmarkNames.length, landmarkAt.length);
+        for (int n = 0; n < count; n++) {
+            if (Math.hypot(geo.xOf(landmarkAt[n][1]) - x, geo.yOf(landmarkAt[n][0]) - y) < SAME_PLACE_M && sharesWord(text, landmarkNames[n])) {
                 return true;
             }
         }

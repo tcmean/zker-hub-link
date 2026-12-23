@@ -853,11 +853,11 @@ final class RailView extends View implements SignFeed.Sink {
 
     /** Draws the speed-camera badge on the rail head (all 7 looks) and records its hit rect in view coordinates (A6 P4/Phase 2, S126i, S126l). */
     private void drawCameraBadge(Canvas c, RailLayout l, float[] r, boolean row, float shift) {
+        camBadge.drawScreen(c, state.camera, l.signCx[0], l.signCy[0], l.signBox[0], density, scale, camRect);
+        if (camBadge.rolling()) {
+            invalidate();
+        }
         if (state.camera != null && state.camera.active) {
-            camBadge.drawScreen(c, state.camera, l.signCx[0], l.signCy[0], l.signBox[0], density, scale, camRect);
-            if (camBadge.rolling()) {
-                invalidate();
-            }
             float ox = r[0] - drawnWinX + (row ? shift : 0);
             float oy = r[1] - drawnWinY + (row ? 0 : shift);
             camRect[0] += ox;

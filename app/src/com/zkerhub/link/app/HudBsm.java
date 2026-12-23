@@ -27,7 +27,7 @@ final class HudBsm {
 
     /** Immutable snapshot of all stored blind-spot HUD settings, clamped to valid ranges. */
     static final class Config {
-        static final Config DEFAULT = new Config(false, STYLE_BOTH, Theme.BSM_THICK_DEF, Theme.BSM_STRENGTH_DEF,
+        static final Config DEFAULT = new Config(true, STYLE_BOTH, Theme.BSM_THICK_DEF, Theme.BSM_STRENGTH_DEF,
                 Theme.BSM_REACH_DEF, Theme.BSM_LEN_DEF, Theme.ITEM_OPACITY_DEFAULT,
                 (int) Theme.BSM_PULSE_PERIOD_MS, (int) Theme.BSM_BLINK_HALF_MS);
 
@@ -73,7 +73,7 @@ final class HudBsm {
     }
 
     static boolean on(Map<String, ?> m) {
-        return SettingsCodec.bool(m, SettingsCodec.HUD_BSM, false);
+        return SettingsCodec.bool(m, SettingsCodec.HUD_BSM, true);
     }
 
     static int style(Map<String, ?> m) {

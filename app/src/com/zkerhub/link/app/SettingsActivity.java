@@ -49,6 +49,7 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
     private TurnSignalsPage turn;
     private BsmPage bsm;
     private CameraPage cam;
+    private MapsPage maps;
     private LayoutPage layout;
     private VisualPage visual;
     /** The first column of the settings; the second one is beside it only when the first would scroll (S122b). */
@@ -58,6 +59,7 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
     private TextView notifLine;
     /** About's Background rows: the charging tracker, the drive and the probe's watch, ticking while About is shown (charge-tracker E4). */
     private ChargeAbout chargeAbout;
+    private UpdateCard updateCard;
     private Anim.Every notifWatch;
     private LinearLayout second;
     /** The rows above both columns: the page's leading Now line or note, outside the split (designer-20 F4). */
@@ -159,6 +161,7 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
     private boolean turnShown;
     private boolean bsmShown;
     private boolean camShown;
+    private boolean mapsShown;
     private boolean layoutShown;
     private boolean visualShown;
     /** Held in a field: the preferences keep only a weak reference to a listener (K3). */
@@ -179,6 +182,7 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
         turn = new TurnSignalsPage(this, prefs, widgets, layoutOpener());
         bsm = new BsmPage(this, prefs, widgets);
         cam = new CameraPage(this, prefs, widgets, player);
+        maps = new MapsPage(this, prefs);
         layout = new LayoutPage(this, prefs, widgets);
         visual = new VisualPage(this, prefs, widgets);
         applyTheme();
@@ -306,6 +310,10 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
      * or night builds the screen again, because every colour is set when a view is made.
      */
     private void onStoredChange() {
+        if (updateCard != null) {
+            // The test builds switch, or developer mode, drops what the card found (R11)
+            updateCard.sync();
+        }
         if (!wizardOn && prefs.takeWizardRequest()) {
             // The Speed Limit screen opened this one for the first start while an instance was already there
             wizardOn = true;
@@ -343,6 +351,9 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
             }
             if (camShown) {
                 cam.refresh();
+            }
+            if (mapsShown) {
+                maps.refresh();
             }
             if (layoutShown) {
                 layout.refresh();
@@ -557,6 +568,10 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
             cam.stop();
             camShown = false;
         }
+        if (mapsShown) {
+            maps.stop();
+            mapsShown = false;
+        }
         if (layoutShown) {
             layout.hide();
             layoutShown = false;
@@ -637,11 +652,11 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
         int column = Ui.dp(this, geo[PageGeometry.COLUMN]);
         content.setLayoutParams(new LinearLayout.LayoutParams(column, Theme.WINDOW_WRAP));
         pane.setPadding(0, 0, 0, Ui.dp(this, PageFrame.padBottomDp(page)));
-        LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(column, Theme.WINDOW_WRAP);
+        LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(geo[PageGeometry.COLUMNS] == 2 ? Ui.dp(this, geo[PageGeometry.SECOND_W]) : column, Theme.WINDOW_WRAP);
         at.leftMargin = Ui.dp(this, Theme.COLUMN_GUTTER_DP);
         second.setLayoutParams(at);
         // The lead row spans both columns, and wraps inside the rows' cap (designer-20 F4)
-        lead.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, Math.min(geo[PageGeometry.SETTINGS], PageFrame.rowMaxDp(PageFrame.PLAIN, fontPct(), sizeIndex()))),
+        lead.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, PageFrame.leadWidthDp(page, geo[PageGeometry.SETTINGS], fontPct(), sizeIndex())),
                 Theme.WINDOW_WRAP));
         second.setVisibility(geo[PageGeometry.COLUMNS] == 2 ? View.VISIBLE : View.GONE);
         // The menu follows the window too
@@ -799,7 +814,8 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
 
     /** The columns of the open page in this window at this text size (L1), for one column or for two. */
     private int[] geometry(boolean two) {
-        return PageGeometry.of(windowDp(), fontPct(), PageFrame.kindOf(page), SettingsPages.isLook(page), two, SettingsPages.hasMenu(feature), sizeIndex());
+        return PageGeometry.forPage(page, PageGeometry.of(windowDp(), fontPct(), PageFrame.kindOf(page), SettingsPages.isLook(page), two, SettingsPages.hasMenu(feature), sizeIndex()),
+                two, PageFrame.regionDp(windowDp(), fontPct(), SettingsPages.hasMenu(feature), sizeIndex()));
     }
 
     /**
@@ -827,6 +843,10 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
         if (PageFrame.singleColumn(page)) {
             return;
         }
+        if (PageFrame.fixedSides(page)) {
+            placeSides();
+            return;
+        }
         int n = content.getChildCount();
         int[] two = geometry(true);
         int gap = Ui.dpk(this, Theme.TARGET_GAP_DP);
@@ -851,7 +871,12 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
         if (n == 0 || column[n - 1] == 0) {
             return;
         }
-        for (int i = n - 1; i >= 0; i--) {
+        toSecond(column);
+    }
+
+    /** The rows marked 1 go to the second column, in their order, and the page takes the two columns' shape. */
+    private void toSecond(int[] column) {
+        for (int i = column.length - 1; i >= 0; i--) {
             if (column[i] == 1) {
                 View v = content.getChildAt(i);
                 content.removeView(v);
@@ -859,6 +884,21 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
             }
         }
         shape(true);
+    }
+
+    /**
+     * The columns of a page that names them (R80): the rows from {@code rightFrom} go to the second column when the window allows two, whatever their
+     * heights, so it needs no layout first. A second call finds them there already.
+     */
+    private void placeSides() {
+        int n = content.getChildCount();
+        if (rightFrom < 0 || n <= rightFrom) {
+            return;
+        }
+        int[] column = PageFrame.sides(new int[n], rightFrom, geometry(true)[PageGeometry.COLUMNS]);
+        if (column[n - 1] == 1) {
+            toSecond(column);
+        }
     }
 
     /**
@@ -897,6 +937,10 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
             @Override
             public void shape() {
                 SettingsActivity.this.shape(false);
+                // Named columns go back in this same call, so no frame draws such a page in one column (R80)
+                if (PageFrame.fixedSides(page)) {
+                    placeSides();
+                }
             }
 
             @Override
@@ -1339,6 +1383,10 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
             cam.hide();
             camShown = false;
         }
+        if (mapsShown) {
+            maps.stop();
+            mapsShown = false;
+        }
         if (layoutShown) {
             layout.hide();
             layoutShown = false;
@@ -1395,8 +1443,35 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
             add(hud.build(page));
         } else if (page == SettingsPages.DISPLAY_HUD) {
             hudShown = true;
-            add(hud.build(page));
+            // What is on the HUD now and the status note lead the page (R80); the visible area takes the wide column, Screen check the side one
+            LinearLayout rows = hud.build(page);
+            while (rows.getChildCount() > 1) {
+                View v = rows.getChildAt(0);
+                rows.removeView(v);
+                lead(v);
+            }
+            // The area's cards go in one by one, so both columns start at the same height
+            LinearLayout area = (LinearLayout) rows.getChildAt(0);
+            while (area.getChildCount() > 0) {
+                View v = area.getChildAt(0);
+                area.removeView(v);
+                add(v);
+            }
+            rightFrom = joins.size();
             add(hud.screenCheckCard());
+        } else if (page == SettingsPages.MAPS) {
+            mapsShown = true;
+            maps.build(new MapsPage.Host() {
+                @Override
+                public void lead(View v) {
+                    SettingsActivity.this.lead(v);
+                }
+
+                @Override
+                public void add(View v) {
+                    SettingsActivity.this.add(v);
+                }
+            });
         } else if (page == SettingsPages.POWER_LOOK) {
             powerLook();
         } else if (page == SettingsPages.POWER_SCREEN) {
@@ -1437,7 +1512,12 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
             about();
         }
         visual.showTiles();
-        settle();
+        // A page that names its columns is put in them before its first frame (R80)
+        if (PageFrame.fixedSides(page)) {
+            split();
+        } else {
+            settle();
+        }
     }
 
     /** A page's leading Now line or note: above both columns, outside the split (designer-20 F4), so the first cards of both columns share one top. */
@@ -1778,7 +1858,11 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
     private int gearOpen;
     /** A row of the Gear tones page that shows by {@link Applies#gearRow}; {@code g} is the gear whose rows it is in each-gear mode, or -1 for a row that is no gear's. */
     private <V extends View> V whenGear(V row, final Applies.Gear which, final int g) {
-        return widgets.dependent(row, new Dependents.Rule() {
+        return widgets.dependent(row, gearRule(which, g));
+    }
+
+    private Dependents.Rule gearRule(final Applies.Gear which, final int g) {
+        return new Dependents.Rule() {
             @Override
             public boolean applies() {
                 GearTones t = prefs.gearTones();
@@ -1789,7 +1873,12 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
                 boolean repeat = t.each ? t.repeat[at] : t.repeatAll;
                 return Applies.gearRow(which, t.on, t.each, t.play[at], repeat);
             }
-        });
+        };
+    }
+
+    /** As {@link #whenGear}, for a row that keeps its room while hidden (R80: the Gap beside Play, so the tones never move). */
+    private <V extends View> V keptGear(V row, final Applies.Gear which, final int g) {
+        return widgets.dependentKept(row, gearRule(which, g));
     }
 
     /** The four gears as chips that each turn their tone on or off (one tone for all gears), "Plays in" (settings-tidy G3). */
@@ -1867,7 +1956,7 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
         }
     }
 
-    /** The Gear tones tab (gear-tones G3, SS15; settings-tidy G1 to G9): the switch, one tone for all gears or one for each, how it plays, the volume, the channel and the Settle time, then what plays (the tone grid, or the gear tabs). */
+    /** The Gear tones tab (gear-tones G3, SS15; settings-tidy G1 to G9): the switch, one tone for all gears or one for each, how it plays, the volume, the channel and the Settle time, then what plays (the tone grid, or the gear tabs). The switch leads; the volume, the Settle time and the channel are the side column (R80). */
     private void gearTones() {
         lead(nowLine(new Widgets.Show() {
             @Override
@@ -1875,33 +1964,18 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
                 return prefs.gearTones().nowLine();
             }
         }));
-        add(widgets.toggle("Gear tones", "A short sound when the gear changes", SettingsCodec.GEAR_ON, new Widgets.Value() {
+        lead(widgets.toggle("Gear tones", "A short sound when the gear changes", SettingsCodec.GEAR_ON, new Widgets.Value() {
             @Override
             public long get() {
                 return prefs.gearTones().on ? 1 : 0;
             }
         }));
-        join(whenGear(widgets.choice("Tone for", "", SettingsCodec.GEAR_EACH, new long[] {0, 1}, new String[] {"All gears", "Each gear"}, new Widgets.Value() {
-            @Override
-            public long get() {
-                return prefs.gearTones().each ? 1 : 0;
-            }
-        }, true), Applies.Gear.MODE, -1));
-        add(whenGear(widgets.choice("Play", "", SettingsCodec.GEAR_REPEAT_ALL, new long[] {0, 1}, new String[] {"Once", "Repeat while in the gear"},
-                new Widgets.Value() {
-                    @Override
-                    public long get() {
-                        return prefs.gearTones().repeatAll ? 1 : 0;
-                    }
-                }, true), Applies.Gear.ALL_REPEAT, -1));
-        join(whenGear(gapRow(SettingsCodec.GEAR_GAP_ALL, true, 0), Applies.Gear.ALL_GAP, -1));
         add(whenGear(widgets.slider("Volume", "", SettingsCodec.GEAR_VOLUME, Theme.VOLUME_MIN, Theme.VOLUME_MAX, Theme.VOLUME_STEP, new Widgets.Value() {
             @Override
             public long get() {
                 return prefs.gearTones().volume;
             }
         }, Widgets.fixed(GearTones.defaults().volume), Widgets.withUnit(" %")), Applies.Gear.VOLUME, -1));
-        add(whenGear(channelLine(), Applies.Gear.VOLUME, -1));
         add(whenGear(widgets.slider("Settle time", "Wait this long in a new gear before its tone plays, so gears you pass through stay quiet. 0 plays at once.",
                 SettingsCodec.GEAR_SETTLE, 0, Theme.GEAR_SETTLE_MAX_MS, Theme.GEAR_SETTLE_STEP_MS, new Widgets.Value() {
                     @Override
@@ -1909,10 +1983,25 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
                         return prefs.gearTones().settleMs;
                     }
                 }, Widgets.fixed(GearTones.defaults().settleMs), tenths()), Applies.Gear.VOLUME, -1));
+        add(whenGear(channelLine(), Applies.Gear.VOLUME, -1));
+        add(whenGear(widgets.note("The over-limit chime always wins: a gear tone never plays over it."), Applies.Gear.VOLUME, -1));
+        rightFrom = joins.size();
+        add(whenGear(widgets.choice("Tone for", "", SettingsCodec.GEAR_EACH, new long[] {0, 1}, new String[] {"All gears", "Each gear"}, new Widgets.Value() {
+            @Override
+            public long get() {
+                return prefs.gearTones().each ? 1 : 0;
+            }
+        }, true), Applies.Gear.MODE, -1));
         add(whenGear(gearPlayOn(), Applies.Gear.ALL_PLAY, -1));
+        add(whenGear(new PairRow(this, widgets.choice("Play", "", SettingsCodec.GEAR_REPEAT_ALL, new long[] {0, 1}, new String[] {"Once", "Repeat while in the gear"},
+                new Widgets.Value() {
+                    @Override
+                    public long get() {
+                        return prefs.gearTones().repeatAll ? 1 : 0;
+                    }
+                }, true), keptGear(gapRow(SettingsCodec.GEAR_GAP_ALL, true, 0), Applies.Gear.ALL_GAP, -1)), Applies.Gear.ALL_REPEAT, -1));
         join(whenGear(toneGrid("Tone", SettingsCodec.GEAR_TONE_ALL, -1), Applies.Gear.ALL_TONE, -1));
         add(whenGear(gearCard(), Applies.Gear.EACH_PICK, -1));
-        add(whenGear(widgets.note("The over-limit chime always wins: a gear tone never plays over it."), Applies.Gear.VOLUME, -1));
     }
 
     /** The gap between repeats (settings-tidy G5): its own slider, for all gears or for gear {@code g}. */
@@ -1958,7 +2047,7 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
                 widgets.refreshAll();
             }
         });
-        box.addView(tabs.view(), Ui.below(this, Theme.WINDOW_WRAP));
+        box.addView(tabs.view(), Ui.below(this, -1));
         widgets.watch(new Runnable() {
             @Override
             public void run() {
@@ -1972,13 +2061,15 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
             }
         });
         LinearLayout panel = Ui.column(this);
-        box.addView(panel, Ui.cardBelow(this, -1));
+        // One panel under the tabs; its top border, under the closed tabs and between them, is the line that only the open tab breaks (R81)
+        Ui.folder(this, panel, true);
+        box.addView(panel, Ui.onPanelEdge(this));
         // The rows stack by their own width, which is the panel's less its padding
         widgets.panelInset(Ui.dp(this, Theme.FOLDER_INSET_DP));
         widgets.plainRows(true);
         for (int g = 0; g < GearTones.GEARS; g++) {
             final int which = g;
-            panel.addView(whenGear(widgets.pick("Play", "", new String[] {"Off", "Once", "Repeat"}, null, null, new Widgets.Value() {
+            panel.addView(whenGear(new PairRow(this, widgets.pick("Play", "", new String[] {"Off", "Once", "Repeat"}, null, null, new Widgets.Value() {
                 @Override
                 public long get() {
                     return prefs.gearTones().playMode(which);
@@ -1993,9 +2084,8 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
                         prefs.putBool(SettingsCodec.GEAR_REPEAT[which], value > 1);
                     }
                 }
-            }), Applies.Gear.EACH_PLAY, g));
+            }), keptGear(gapRow(SettingsCodec.GEAR_GAP[g], false, g), Applies.Gear.EACH_GAP, g)), Applies.Gear.EACH_PLAY, g));
             panel.addView(whenGear(toneGrid("Tone", SettingsCodec.GEAR_TONE[g], g), Applies.Gear.EACH_TONE, g));
-            panel.addView(whenGear(gapRow(SettingsCodec.GEAR_GAP[g], false, g), Applies.Gear.EACH_GAP, g));
         }
         widgets.plainRows(false);
         widgets.panelInset(0);
@@ -2242,27 +2332,9 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
     private static final String[] RAIL_SNAP_KEYS = {SettingsCodec.SNAP, SettingsCodec.SIDE, SettingsCodec.X, SettingsCodec.Y, SettingsCodec.XF,
         SettingsCodec.YF, SettingsCodec.STYLE};
 
-    /** Display > Rail: the rail's own settings; Theme moved to App > Appearance (V1). */
+    /** Display > Rail: the rail's own settings; Theme moved to App > Appearance (V1). Where the rail is goes left, how it looks and shows goes right (R80). */
     private void rail() {
-        add(widgets.toggle("Show overlay over Zker Hub Link screens", "Sign, rail and power bar stay on while this app is open", SettingsCodec.SHOW_OVER_OWN, new Widgets.Value() {
-            @Override
-            public long get() {
-                return prefs.showOverOwn() ? 1 : 0;
-            }
-        }));
         lead(widgets.note("Touch and hold the rail, then drag it anywhere. Let go past the left or right edge to hide it."));
-        add(widgets.pick("Rail snapping", "Whether the rail snaps to an edge when you let go", new String[] {"Off", "Left and right edges", "All edges"}, null, null,
-                new Widgets.Value() {
-                    @Override
-                    public long get() {
-                        return options().snap;
-                    }
-                }, RAIL_SNAP_KEYS, new Widgets.Apply() {
-                    @Override
-                    public void to(long v) {
-                        prefs.putNumber(SettingsCodec.SNAP, v);
-                    }
-                }));
         add(widgets.pick("Rail side", "Puts the rail flush at an edge, upright", new String[] {"Left", "Right (driver)"}, null, null,
                 new Widgets.Value() {
                     @Override
@@ -2274,6 +2346,18 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
                     public void to(long v) {
                         Options o = options();
                         prefs.setSpot((int) v, v == Options.LEFT ? 0 : Options.FINE_MAX, o.yFine, Options.UPRIGHT, o.hidden);
+                    }
+                }));
+        add(widgets.pick("Rail snapping", "Whether the rail snaps to an edge when you let go", new String[] {"Off", "Left and right edges", "All edges"}, null, null,
+                new Widgets.Value() {
+                    @Override
+                    public long get() {
+                        return options().snap;
+                    }
+                }, RAIL_SNAP_KEYS, new Widgets.Apply() {
+                    @Override
+                    public void to(long v) {
+                        prefs.putNumber(SettingsCodec.SNAP, v);
                     }
                 }));
         add(widgets.toggle("Rail hidden", "A small tab stays", SettingsCodec.HIDDEN, new Widgets.Value() {
@@ -2294,23 +2378,19 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
                         return Applies.hiddenTab(options().hidden);
                     }
                 }));
-        add(widgets.slider("Rail background", "Behind the list only. Low values are hard to read over a busy screen", SettingsCodec.OPACITY,
-                Theme.OPACITY_MIN, Theme.PERCENT, Theme.OPACITY_STEP, new Widgets.Value() {
-                    @Override
-                    public long get() {
-                        return options().opacity;
-                    }
-                }, Widgets.fixed(Options.defaults().opacity), Widgets.withUnit(" %")));
-        add(widgets.choice("Rail size", "", SettingsCodec.RAIL_SIZE, Options.RAIL_SIZES, QuickItems.SIZE_NAMES, new Widgets.Value() {
+        add(widgets.action("Rail position", "", "Reset rail position", new Runnable() {
             @Override
-            public long get() {
-                return prefs.railSize();
+            public void run() {
+                widgets.changing("Rail position", RAIL_PLACE_KEYS);
+                prefs.setSpot(Options.RIGHT, Options.FINE_MAX, Options.defaults().yFine, Options.UPRIGHT, false);
+                widgets.refreshAll();
             }
-        }, false));
-        add(widgets.toggle("Show how old a value is", "", SettingsCodec.SHOW_AGE, new Widgets.Value() {
+        }));
+        rightFrom = joins.size();
+        add(widgets.toggle("Show overlay over Zker Hub Link screens", "Sign, rail and power bar stay on while this app is open", SettingsCodec.SHOW_OVER_OWN, new Widgets.Value() {
             @Override
             public long get() {
-                return options().showAge ? 1 : 0;
+                return prefs.showOverOwn() ? 1 : 0;
             }
         }));
         add(widgets.toggle("Show the sign in P", "", SettingsCodec.SHOW_IN_P, new Widgets.Value() {
@@ -2319,12 +2399,23 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
                 return prefs.showInP() ? 1 : 0;
             }
         }));
-        add(widgets.action("Rail position", "", "Reset rail position", new Runnable() {
+        add(widgets.choice("Rail size", "", SettingsCodec.RAIL_SIZE, Options.RAIL_SIZES, QuickItems.SIZE_NAMES, new Widgets.Value() {
             @Override
-            public void run() {
-                widgets.changing("Rail position", RAIL_PLACE_KEYS);
-                prefs.setSpot(Options.RIGHT, Options.FINE_MAX, Options.defaults().yFine, Options.UPRIGHT, false);
-                widgets.refreshAll();
+            public long get() {
+                return prefs.railSize();
+            }
+        }, false));
+        add(widgets.slider("Rail background", "Behind the list only. Low values are hard to read over a busy screen", SettingsCodec.OPACITY,
+                Theme.OPACITY_MIN, Theme.PERCENT, Theme.OPACITY_STEP, new Widgets.Value() {
+                    @Override
+                    public long get() {
+                        return options().opacity;
+                    }
+                }, Widgets.fixed(Options.defaults().opacity), Widgets.withUnit(" %")));
+        add(widgets.toggle("Show how old a value is", "", SettingsCodec.SHOW_AGE, new Widgets.Value() {
+            @Override
+            public long get() {
+                return options().showAge ? 1 : 0;
             }
         }));
     }
@@ -2870,7 +2961,7 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
     /** The quick button: on or off, and which item sits in each of the eight slots (DECISIONS S14, S67). */
     private void quick() {
         lead(widgets.note("A floating button opens a panel of one-tap changes. Drag it to move it to an edge. The rail has a Quick button too."));
-        add(widgets.toggle("Show the quick button", "", SettingsCodec.QUICK_ON, new Widgets.Value() {
+        lead(widgets.toggle("Show the quick button", "", SettingsCodec.QUICK_ON, new Widgets.Value() {
             @Override
             public long get() {
                 return prefs.quickOn() ? 1 : 0;
@@ -2944,6 +3035,8 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
         });
         add(chargeAbout.build());
         chargeAbout.start();
+        updateCard = new UpdateCard(this);
+        add(updateCard.build());
         add(Ui.button(this, "What's new", false, new Runnable() {
             @Override
             public void run() {
@@ -3003,9 +3096,16 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
                     return prefs.keepChecks() ? 1 : 0;
                 }
             }));
+            join(widgets.toggle(DevMode.TEST_BUILDS_LABEL, DevMode.TEST_BUILDS_NOTE, AppPrefs.TEST_BUILDS, new Widgets.Value() {
+                @Override
+                public long get() {
+                    return prefs.testBuilds() ? 1 : 0;
+                }
+            }));
             join(driverTest().row());
             join(notifLine());
             join(metricsView());
+            join(storageView());
         }
     }
 
@@ -3056,7 +3156,7 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
 
     /** The version line: 7 quick taps turn developer mode on, with a hint from the 3rd (S140). */
     private View versionLine() {
-        TextView t = Ui.text(this, "Version " + AppBuild.LABEL + " · read-only on the car", true, false);
+        TextView t = Ui.text(this, "Version " + AppBuild.LABEL + " (build " + AppBuild.CODE + ") · read only app on the car", true, false);
         t.setMinHeight(Ui.dp(this, Theme.APP_TOUCH_DP));
         t.setContentDescription("Version " + AppBuild.LABEL + ". Tap 7 times for developer mode.");
         t.setOnClickListener(new View.OnClickListener() {
@@ -3118,6 +3218,14 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
         return t;
     }
 
+    /** App internal storage and cache usage breakdown, shown on About in developer mode. */
+    private View storageView() {
+        Context ctx = this;
+        TextView t = Ui.text(this, StorageInfo.summary(ctx.getFilesDir(), ctx.getCacheDir()), false, true);
+        t.setTextIsSelectable(true);
+        return t;
+    }
+
     /** The notification readout (N1): read now, then every NOTIF_PROBE while About is shown; readoutWanted() decides every start and stop, and the tick checks it on each run. */
     private View notifLine() {
         stopNotifLine();
@@ -3144,6 +3252,9 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
         if (chargeAbout != null) {
             chargeAbout.stop();
         }
+        if (updateCard != null) {
+            updateCard.stop();
+        }
         if (notifWatch != null) {
             notifWatch.stop();
             notifWatch = null;
@@ -3155,6 +3266,9 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
     private void stopNotifTick() {
         if (chargeAbout != null) {
             chargeAbout.stop();
+        }
+        if (updateCard != null) {
+            updateCard.stop();
         }
         if (notifWatch != null) {
             notifWatch.stop();
@@ -3300,6 +3414,7 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
         hud.stop();
         layout.stop();
         cam.stop();
+        maps.stop();
         if (driver != null) {
             driver.leave();
         }
@@ -3344,6 +3459,7 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
         hud.stop();
         layout.stop();
         cam.stop();
+        maps.stop();
         if (driver != null) {
             driver.leave();
             driver.detach();

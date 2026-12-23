@@ -41,6 +41,7 @@ public final class ChargeActivity extends Activity {
     private ChargeStatus status;
     private ChargeLog log;
     private boolean night;
+    private int opacity;
     private float createDensity;
     private int createDensityDpi;
     private float builtDensity;
@@ -132,7 +133,14 @@ public final class ChargeActivity extends Activity {
     private void applyTheme() {
         Options o = app.options();
         night = Theme.nightFor(o.theme, getResources().getConfiguration().uiMode);
+        opacity = o.opacity;
         Theme.apply(night, o.opacity);
+    }
+
+    /** The appearance was changed in Settings, over this screen: no configuration change says so. */
+    private boolean appearanceDiffers() {
+        Options o = app.options();
+        return Theme.nightFor(o.theme, getResources().getConfiguration().uiMode) != night || o.opacity != opacity;
     }
 
     /* ------------------------------------------------------------------ the page */
@@ -701,23 +709,32 @@ public final class ChargeActivity extends Activity {
         ChoiceRow names = new ChoiceRow(this);
         for (final String name : prefs.providers()) {
             LinearLayout item = Ui.row(this);
+            item.setBackground(Ui.edged(this, Theme.pageBg));
             TextView use = Ui.button(this, name, false, new Runnable() {
                 @Override
                 public void run() {
                     useProvider(name);
                 }
             });
+            use.setBackground(null);
+            use.setMinWidth(0);
+            use.setPadding(Ui.dp(this, Theme.SPACE_M_DP), 0, Ui.dp(this, Theme.SPACE_XS_DP), 0);
             if (face != null && ChargeSessions.sameProvider(name, face.provider)) {
                 use.setTextColor(Theme.accent);
             }
             item.addView(use, Ui.wrap(this, false));
-            item.addView(Ui.button(this, "\u00d7", false, new Runnable() {
+            TextView remove = Ui.button(this, "\u00d7", false, new Runnable() {
                 @Override
                 public void run() {
                     prefs.removeProvider(name);
                     showPane();
                 }
-            }), Ui.wrap(this, false));
+            });
+            remove.setBackground(null);
+            remove.setMinWidth(0);
+            remove.setTextColor(Theme.pageMuted);
+            remove.setPadding(Ui.dp(this, Theme.SPACE_XS_DP), 0, Ui.dp(this, Theme.SPACE_M_DP), 0);
+            item.addView(remove, Ui.wrap(this, false));
             names.addView(item);
         }
         paneBox.addView(names, Ui.below(this, -1));
@@ -867,7 +884,11 @@ public final class ChargeActivity extends Activity {
         super.onResume();
         AppStart.resumed(this, null);
         inFront = true;
-        if (builtMetricsDiffer() || tab == HISTORY && Double.compare(builtCapacity, todayCapacity()) != 0) {
+        boolean repaint = appearanceDiffers();
+        if (repaint) {
+            applyTheme();
+        }
+        if (repaint || builtMetricsDiffer() || tab == HISTORY && Double.compare(builtCapacity, todayCapacity()) != 0) {
             build();
         } else if (tab == THIS && side != null) {
             snapNext = true;

@@ -37,6 +37,8 @@ final class AppPrefs implements QuickItems.Store {
     static final String KEEP_SIGN = "keep_sign";
     /** Developer switch (L13): screen checks keep running while the car moves. Off by default; counted only while developer mode is on. */
     static final String KEEP_CHECKS = "keep_checks";
+    /** Developer switch (release-1-1-1 R7): the update check offers pre-release builds too. Off by default; counted only while developer mode is on. */
+    static final String TEST_BUILDS = "test_builds";
 
     /** The hidden tab's own height in hundredths of a percent; it lives only while the rail is hidden (R183). */
     private static final String TAB_Y = "o_ty";
@@ -215,6 +217,9 @@ final class AppPrefs implements QuickItems.Store {
             // and the screen tests' switch (L13)
             prefs.edit().remove(KEEP_CHECKS).apply();
         }
+        if (!on) {
+            prefs.edit().remove(TEST_BUILDS).apply();
+        }
     }
 
     /** The Settings UI size now stored, as an index into {@link Theme#UI_SIZE_NAMES}: M+ when none is stored or the name is unknown (U21). */
@@ -240,6 +245,11 @@ final class AppPrefs implements QuickItems.Store {
     /** Whether screen checks keep running while the car moves (L13): the stored switch AND developer mode. */
     boolean keepChecks() {
         return devMode() && prefs.getBoolean(KEEP_CHECKS, false);
+    }
+
+    /** Whether the update check offers test builds (R7): the stored switch AND developer mode. */
+    boolean testBuilds() {
+        return devMode() && prefs.getBoolean(TEST_BUILDS, false);
     }
 
     /** The version whose What's new was seen last, or null when none is stored. */
@@ -945,6 +955,14 @@ final class AppPrefs implements QuickItems.Store {
         return SettingsCodec.hudAreaFull(all());
     }
 
+    boolean hudSignWhite() {
+        Object v = all().get(SettingsCodec.HUD_SIGN_WHITE);
+        if (v instanceof Boolean) {
+            return (Boolean) v;
+        }
+        return SettingsCodec.integer(all(), SettingsCodec.HUD_SIGN_WHITE, 0) != 0;
+    }
+
     /**
      * Stores Standard's place (percent from the HUD page's sliders) and the size, clamped so a stored value is always inside the
      * display (S53 H6). A size change keeps each mode's centre (S129e 6). The old percentage keys are no longer written.
@@ -994,5 +1012,25 @@ final class AppPrefs implements QuickItems.Store {
 
     void setCamUsers(java.util.List<CameraStore.UserCamera> users) {
         prefs.edit().putString(SettingsCodec.CAM_USER_LIST, CameraStore.formatUsers(users)).apply();
+    }
+
+    String mapActiveId() {
+        return SettingsCodec.string(all(), SettingsCodec.MAP_ACTIVE_ID, PackMeta.BUNDLED_ID);
+    }
+
+    boolean mapBundledOff() {
+        return SettingsCodec.bool(all(), SettingsCodec.MAP_BUNDLED_OFF, false);
+    }
+
+    boolean mapAutoSwitch() {
+        return SettingsCodec.bool(all(), SettingsCodec.MAP_AUTO_SWITCH, true);
+    }
+
+    void setMapAutoSwitch(boolean on) {
+        prefs.edit().putBoolean(SettingsCodec.MAP_AUTO_SWITCH, on).apply();
+    }
+
+    void putString(String key, String value) {
+        prefs.edit().putString(key, value).apply();
     }
 }

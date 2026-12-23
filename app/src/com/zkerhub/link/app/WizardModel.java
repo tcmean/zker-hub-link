@@ -40,7 +40,7 @@ final class WizardModel {
     static final String[] WHERE_NAMES = {"All edges", "Both sides", "Driver side", "Top & bottom", "Top only", "Bottom only", "Corners",
         "Whole screen"};
     static final String[] STYLE_NAMES = {"Glow", "Outline", "Solid band"};
-    static final String[] EDGE_COLOUR_NAMES = {"Red", "Orange", "Amber", "Yellow", "Magenta", "Blue", "White"};
+    static final String[] EDGE_COLOUR_NAMES = {"Red", "Orange", "Amber", "Yellow", "Green", "Blue", "Indigo", "Violet", "Magenta", "White", "Police"};
 
     /** What the setup stores, and so what Undo all may put back (S150 E5): no rail, quick or HUD place keys. */
     static final String[] KEYS = {SettingsCodec.MASTER, SettingsCodec.MARGIN_PERCENT, SettingsCodec.MARGIN, SettingsCodec.MIN_TIME,
@@ -110,13 +110,13 @@ final class WizardModel {
         return updateReady;
     }
 
-    /** True when the user has stored a setting: any key but the app's own notes (asked_location, the location notes, the edits counter, the setup's notes, the one-look notes last_seen_version, dev_mode, keep_sign, keep_checks and drive_notif_quiet). */
+    /** True when the user has stored a setting: any key but the app's own notes (asked_location, the location notes, the edits counter, the setup's notes, the one-look notes last_seen_version, dev_mode, keep_sign, keep_checks, test_builds and drive_notif_quiet). */
     static boolean hasSettings(java.util.Collection<String> keys) {
         for (String key : keys) {
             if (!AppPrefs.ASKED_LOCATION.equals(key) && !AppPrefs.LOCATION_REFUSED.equals(key) && !AppPrefs.LOCATION_SEEN.equals(key) && !AppPrefs.LOCATION_DENIALS.equals(key) && !AppPrefs.EDITS_REV.equals(key) && !AppPrefs.W_SEEN.equals(key)
                     && !AppPrefs.W_DONE.equals(key) && !AppPrefs.W_STEP.equals(key) && !AppPrefs.W_BASE.equals(key)
                     && !AppPrefs.W_OPEN.equals(key)
-                    && !AppPrefs.LAST_SEEN.equals(key) && !AppPrefs.DEV_MODE.equals(key) && !AppPrefs.KEEP_SIGN.equals(key) && !AppPrefs.KEEP_CHECKS.equals(key)
+                    && !AppPrefs.LAST_SEEN.equals(key) && !AppPrefs.DEV_MODE.equals(key) && !AppPrefs.KEEP_SIGN.equals(key) && !AppPrefs.KEEP_CHECKS.equals(key) && !AppPrefs.TEST_BUILDS.equals(key)
                     && !SettingsCodec.DRIVE_NOTIF_QUIET.equals(key)) {
                 return true;
             }

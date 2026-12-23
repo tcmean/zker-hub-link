@@ -13,3 +13,7 @@ Labels: `measured` (on the 7X), `community`, `unverified`.
 | LT-07 | Exterior light switch position (`SETTING_FUNC_LAMP_EXTERIOR_LIGHT_CONTROL`) | `0x20040E00` | `getFunctionValue` | 537136643 to 0 when lights went off | Changes with the switch | measured | our capture 18 Oct 2026 | |
 | LT-08 | Reversing lamps (`BCM_FUNC_LIGHT_REVERSING_LAMPS`) | `0x21050E00` | `getFunctionValue` | 1 in R, 0 otherwise | Changes with reverse | measured | our captures 17 Oct, 2 Nov 2026; community dts88 | Useful as a cross-check for R. |
 | LT-09 | Stop lamps | `0x21050D00` | `getFunctionValue` | 0 / 1 | See [drive-and-motion](drive-and-motion.md) DM-23 | measured | our captures 18 Oct, 12 Nov 2026 | |
+| LT-10 | Rear fog lamp (`BCM_FUNC_LIGHT_REAR_FOG_LAMPS`) | `0x21050500` | `getFunctionValue` | 0; support answer `active` | Never captured with the fog light on | measured (0) | our captures 10 to 21 Dec 2026 | Whether it goes to 1 is untested. |
+| LT-11 | Front fog lamps (`BCM_FUNC_LIGHT_FRONT_FOG_LAMPS`) | `0x21050400` | `getFunctionValue` | 0; support answer `notavailable` | Constant | measured | our captures 10 to 21 Dec 2026 | |
+| LT-12 | Main beam (`BCM_FUNC_LIGHT_MAIN_BEAM`) | `0x21050200` | `getFunctionValue` | 0 | Never captured with main beam on | measured (0) | our captures 10 to 21 Dec 2026 | |
+| LT-13 | Daytime running lamps (`BCM_FUNC_LIGHT_DAYTIME_RUNNING_LAMPS`) | `0x21050900` | `getFunctionValue` | 0 / 1 | Changes | measured | our captures 10 to 21 Dec 2026 | |

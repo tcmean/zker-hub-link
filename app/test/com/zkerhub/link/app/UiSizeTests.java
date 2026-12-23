@@ -184,13 +184,13 @@ public final class UiSizeTests {
 
     static void pitch() {
         // designer-20 "Candidates": pitch 849 / 697 at the emulator bars
-        // the longest menu is seven items with Cameras under Speed limit (A6)
-        int[][] want = {{58, 58}, {64, 60}, {64, 60}, {74, 56}, {73, 62}};
+        // the longest menu is eight items with Cameras and Maps under Speed limit
+        int[][] want = {{58, 54}, {64, 53}, {64, 52}, {68, 55}, {64, 62}};
         for (int s : ALL) {
             eq(want[s][0], UiSize.pitchDp(bodyDp(849, s), s));
             eq(want[s][1], UiSize.pitchDp(bodyDp(697, s), s));
         }
-        eq(7, UiSize.navRefRows());
+        eq(8, UiSize.navRefRows());
         eq(73, UiSize.navPinDp(MPLUS));
         eq(646, bodyDp(849, MPLUS));
         eq(494, bodyDp(697, MPLUS));
@@ -453,7 +453,7 @@ public final class UiSizeTests {
         check(pins.body("SettingsActivity", "private void open(int index)", 1).contains("second.removeAllViews();lead.removeAllViews();joins.clear();"), "the lead goes with the page");
         // its width: both columns, wrapped inside the rows' cap
         check(pins.body("SettingsActivity", "private void shape(boolean two)", 2).contains(
-                "lead.setLayoutParams(newLinearLayout.LayoutParams(Ui.dp(this,Math.min(geo[PageGeometry.SETTINGS],PageFrame.rowMaxDp(PageFrame.PLAIN,fontPct(),sizeIndex()))),Theme.WINDOW_WRAP));"), "the lead is as wide as the settings, within the cap");
+                "lead.setLayoutParams(newLinearLayout.LayoutParams(Ui.dp(this,PageFrame.leadWidthDp(page,geo[PageGeometry.SETTINGS],fontPct(),sizeIndex())),Theme.WINDOW_WRAP));"), "the lead is as wide as the settings, within the cap");
         // the first cards of both columns then start at the same y: each column's first card has the same top margin and nothing above it in either
         check(flat("Ui").contains("p.topMargin=dpk(c,Theme.APP_CARD_GAP_DP);"), "a card has the card gap above, in either column");
     }

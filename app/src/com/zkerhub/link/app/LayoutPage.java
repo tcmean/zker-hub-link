@@ -15,7 +15,7 @@ import java.util.Map;
  * chosen by the Moves chips or by a touch on the canvas, which reverses S129's "no sliders, no arrow pad". Above the canvas, Standard,
  * Dynamic and Navigation give each HUD mode its own sign place; choosing one only changes what is shown and edited, and the canvas
  * draws that mode's car graphics (S157, S157a). The four sign places (S154) set one choice that each mode works out from its own car
- * graphics. Reset area, at the end of the Position title row, puts the area and the open mode's sign back. It works parked or driving, like every setting (S64, no Park lock); the real HUD follows
+ * graphics. Reset layout, at the end of the line above the canvas, puts the area and the open mode's sign, arrows and power bar back (R84). It works parked or driving, like every setting (S64, no Park lock); the real HUD follows
  * the finger, through the drive's own window while a drive runs and a preview window otherwise, and shows the mode being edited
  * for as long as the page is open (S129e 2). Leaving the page returns the HUD to the car's mode with one glide, and the border
  * lines go in the same call (HF1). While the page is open the car's Dynamic switch is read, so that return is right.
@@ -29,8 +29,9 @@ final class LayoutPage {
     private final List<TextView> chips = new ArrayList<>();
     private final List<TextView> placeButtons = new ArrayList<>();
     private final List<TextView> moveChips = new ArrayList<>();
-    /** The Position card's item name beside its title: "Position · Sign" (L11). */
+    /** The Position card's item name beside its title: "Position · Sign" (L11); for an arrow the title is "Position" alone and the match buttons stand there (R85). */
     private TextView positionTitle;
+    private View positionDot;
     /** The "Dynamic view off" line inside the Standard chip: it takes the chip's ink as the chip is marked. */
     private TextView standardNote;
     private TextView undoAlign;
@@ -128,8 +129,19 @@ final class LayoutPage {
         placeButtons.clear();
         moveChips.clear();
         LinearLayout page = Ui.column(context);
+        // The line above the canvas: the car's status, then the four insets and Reset layout at its right end (R84)
         statusLine = Ui.text(context, "", false, false);
-        page.addView(statusLine, Ui.below(context, Theme.WINDOW_WRAP));
+        LinearLayout above = Ui.row(context);
+        above.addView(statusLine, new LinearLayout.LayoutParams(0, Theme.WINDOW_WRAP, 1f));
+        insetLine = Ui.text(context, HudLayout.insetLine(HudPlaces.insets(prefs.hudStored())), false, true);
+        above.addView(insetLine, Ui.wrap(context, true));
+        above.addView(Ui.button(context, "Reset layout", false, new Runnable() {
+            @Override
+            public void run() {
+                resetArea();
+            }
+        }), Ui.wrap(context, true));
+        page.addView(above, new LinearLayout.LayoutParams(Theme.WINDOW_FILL, Theme.WINDOW_WRAP));
         // Top row: taller equal-height HUD mode buttons on the left beside the HUD layout preview + tools on the right
         int modeBtnH = Ui.dpk(context, Theme.LAYOUT_MODE_BTN_H_DP);
         LinearLayout modes = Ui.column(context);
@@ -188,8 +200,6 @@ final class LayoutPage {
         });
         LinearLayout left = Ui.column(context);
         left.addView(canvas, new LinearLayout.LayoutParams(Theme.WINDOW_FILL, Theme.WINDOW_WRAP));
-        insetLine = Ui.text(context, HudLayout.insetLine(HudPlaces.insets(prefs.hudStored())), false, true);
-        left.addView(insetLine, Ui.below(context, Theme.WINDOW_WRAP));
         // Compact tool column beside the HUD preview so the top row stays short and uses horizontal width
         LinearLayout tools = Ui.column(context);
         tools.addView(Ui.button(context, "Align all modes", false, new Runnable() {
@@ -228,15 +238,13 @@ final class LayoutPage {
         LinearLayout.LayoutParams previewAt = new LinearLayout.LayoutParams(0, Theme.WINDOW_WRAP, 1f);
         previewAt.leftMargin = Ui.dp(context, Theme.POS_COL_GAP_DP);
         topRow.addView(left, previewAt);
-        LinearLayout.LayoutParams toolsAt = new LinearLayout.LayoutParams(Theme.WINDOW_WRAP, Theme.WINDOW_WRAP);
+        LinearLayout.LayoutParams toolsAt = new LinearLayout.LayoutParams(toolsWidth(tools), Theme.WINDOW_WRAP);
         toolsAt.leftMargin = Ui.dp(context, Theme.POS_COL_GAP_DP);
         topRow.addView(tools, toolsAt);
         page.addView(topRow, Ui.cardBelow(context, -1));
 
-        // Bottom row: 2x2 Auto shift grid on the left beside Position · Sign on the right (all fits in one viewport)
+        // Below: the 2x2 Auto shift grid and the presets beside the Position card (R86, {@code LayoutStage})
         LinearLayout shiftBody = Ui.column(context);
-        WrapRow styleRow = new WrapRow(context);
-        styleRow.addView(Ui.text(context, "Shift style", false, true));
         shiftStyleLayoutChip = Ui.button(context, "Saved layout", false, new Runnable() {
             @Override
             public void run() {
@@ -251,11 +259,17 @@ final class LayoutPage {
                 syncShifts();
             }
         });
-        styleRow.addView(shiftStyleLayoutChip);
-        styleRow.addView(shiftStyleCarChip);
-        shiftBody.addView(styleRow, new LinearLayout.LayoutParams(Theme.WINDOW_FILL, Theme.WINDOW_WRAP));
+        // Shift style stands at the right end of Auto shift's title row (R86)
+        LinearLayout shiftTitle = Ui.row(context);
+        shiftTitle.addView(Ui.text(context, "Auto shift", true, false), new LinearLayout.LayoutParams(0, Theme.WINDOW_WRAP, 1f));
+        shiftTitle.addView(Ui.text(context, "Shift style", false, true), Ui.wrap(context, true));
+        shiftTitle.addView(shiftStyleLayoutChip, Ui.wrap(context, true));
+        shiftTitle.addView(shiftStyleCarChip, Ui.wrap(context, true));
+        LinearLayout shiftCard = Ui.card(context);
+        shiftCard.addView(shiftTitle, new LinearLayout.LayoutParams(Theme.WINDOW_FILL, Theme.WINDOW_WRAP));
+        shiftCard.addView(shiftBody, Ui.below(context, Theme.WINDOW_FILL));
         shiftStyleNote = Ui.text(context, "", false, true);
-        shiftBody.addView(shiftStyleNote, Ui.below(context, Theme.WINDOW_FILL));
+        shiftBody.addView(shiftStyleNote, new LinearLayout.LayoutParams(Theme.WINDOW_FILL, Theme.WINDOW_WRAP));
         for (int rowIdx = 0; rowIdx < 2; rowIdx++) {
             LinearLayout gridRow = new LinearLayout(context);
             for (int colIdx = 0; colIdx < 2; colIdx++) {
@@ -333,7 +347,6 @@ final class LayoutPage {
         });
         matchRow.addView(matchHeight);
         matchRow.addView(matchDistance);
-        pad.side().addView(matchRow, Ui.below(context, Theme.WINDOW_WRAP));
         // Compact vertical element-switcher column on the left of the Position pad (reduces card height, narrower Auto shift)
         int moveColW = Ui.dpk(context, Theme.LAYOUT_MOVE_COL_W_DP);
         int moveGap = Ui.dp(context, Theme.LAYOUT_MOVE_GAP_DP);
@@ -364,15 +377,8 @@ final class LayoutPage {
         padAt.leftMargin = Ui.dp(context, Theme.POS_COL_GAP_DP);
         body.addView(pad.view(), padAt);
         positionTitle = Ui.text(context, "", true, false);
-        LinearLayout stage = new LinearLayout(context);
-        stage.addView(widgets.stacked("Auto shift", "", shiftBody), new LinearLayout.LayoutParams(0, Theme.WINDOW_WRAP, 1f));
         LinearLayout moduleCard = widgets.wide("Position", "", body, positionTitle);
         titleRow(moduleCard);
-        int cardW = pad.moduleWidth() + 2 * Ui.dpk(context, Theme.APP_CARD_PAD_DP) + moveColW + Ui.dp(context, Theme.POS_COL_GAP_DP);
-        LinearLayout.LayoutParams cardAt = new LinearLayout.LayoutParams(cardW, Theme.WINDOW_WRAP);
-        cardAt.leftMargin = Ui.dp(context, Theme.POS_COL_GAP_DP);
-        stage.addView(moduleCard, cardAt);
-        page.addView(stage, Ui.cardBelow(context, -1));
         ChoiceRow places = new ChoiceRow(context);
         for (int i = 0; i < HudPlaces.CHOICE_NAMES.length; i++) {
             final int choice = i + 1;
@@ -385,7 +391,12 @@ final class LayoutPage {
             placeButtons.add(button);
             places.addView(button);
         }
-        page.addView(widgets.custom("Position presets", "", places), Ui.cardBelow(context, -1));
+        int cardW = pad.moduleWidth() + 2 * Ui.dpk(context, Theme.APP_CARD_PAD_DP) + moveColW + Ui.dp(context, Theme.POS_COL_GAP_DP);
+        LayoutStage stage = new LayoutStage(context, cardW);
+        stage.addView(shiftCard);
+        stage.addView(widgets.custom("Position presets", "", places));
+        stage.addView(moduleCard);
+        page.addView(stage, Ui.cardBelow(context, -1));
 
         note = Ui.text(context, Ui.label(Theme.HUD_STATUS_NAV_OFF_NOTE), false, true);
         page.addView(note, Ui.below(context, Theme.WINDOW_WRAP));
@@ -429,20 +440,31 @@ final class LayoutPage {
         return page;
     }
 
-    /** The Position card's title row ("Position · Sign"): Reset area is at the right end (CP48). */
+    /** The tool column's width in pixels: its widest button's with the cruise button showing each of its labels, so the canvas beside it keeps one size (R86). */
+    private int toolsWidth(LinearLayout tools) {
+        int widest = 0;
+        for (String choice : Theme.HUD_CRUISE_CHOICES) {
+            cruiseButton.setText("Show cruise circles: " + choice);
+            for (int i = 0; i < tools.getChildCount(); i++) {
+                View button = tools.getChildAt(i);
+                button.measure(View.MeasureSpec.makeMeasureSpec(0, Theme.MEASURE_UNSPECIFIED), View.MeasureSpec.makeMeasureSpec(0, Theme.MEASURE_UNSPECIFIED));
+                widest = Math.max(widest, button.getMeasuredWidth());
+            }
+        }
+        return widest;
+    }
+
+    /** The Position card's title row: the two match buttons stand at its right end while an arrow is chosen (R83), and its height is a button's for every item. */
     private void titleRow(LinearLayout card) {
         View block = card.getChildAt(0);
         block.setLayoutParams(new LinearLayout.LayoutParams(Theme.WINDOW_FILL, Theme.WINDOW_WRAP));
         LinearLayout line = (LinearLayout) ((LinearLayout) block).getChildAt(0);
+        positionDot = line.getChildAt(1);
+        line.setMinimumHeight(Ui.dp(context, UiSize.touchDp(Ui.sizeIndex(context))));
         line.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
-        LinearLayout.LayoutParams resetAt = new LinearLayout.LayoutParams(Theme.WINDOW_WRAP, Theme.WINDOW_WRAP);
-        resetAt.leftMargin = Ui.dp(context, Theme.GAP_DP);
-        line.addView(Ui.button(context, "Reset area", false, new Runnable() {
-            @Override
-            public void run() {
-                resetArea();
-            }
-        }), resetAt);
+        LinearLayout.LayoutParams matchAt = new LinearLayout.LayoutParams(Theme.WINDOW_WRAP, Theme.WINDOW_WRAP);
+        matchAt.leftMargin = Ui.dp(context, Theme.GAP_DP);
+        line.addView(matchRow, matchAt);
     }
 
     /**
@@ -591,6 +613,8 @@ final class LayoutPage {
         }
         boolean signal = now == PositionTargets.ITEM_LEFT || now == PositionTargets.ITEM_RIGHT;
         matchRow.setVisibility(signal ? View.VISIBLE : View.GONE);
+        positionDot.setVisibility(signal ? View.GONE : View.VISIBLE);
+        positionTitle.setVisibility(signal ? View.GONE : View.VISIBLE);
         Ui.mark(context, matchHeight, HudArrows.matchHeight(m));
         Ui.mark(context, matchDistance, HudArrows.matchDistance(m));
         if (canvas != null) {

@@ -83,6 +83,10 @@ final class SearchPanel {
         return view;
     }
 
+    String query() {
+        return box.getText().toString();
+    }
+
     /** Puts a road name in the box and searches it. */
     void setQuery(String road) {
         box.setText(road);

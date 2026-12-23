@@ -75,7 +75,7 @@ final class CameraAhead {
         }
     }
 
-    private final CameraFile file;
+    private CameraFile file;
     private final Anim.Clock clock;
     private final double windowM;
     private Config config = new Config();
@@ -110,6 +110,22 @@ final class CameraAhead {
     /** User-added "My cameras" (S126e). */
     void setUserCameras(List<CameraStore.UserCamera> list) {
         userCameras = list == null ? new ArrayList<CameraStore.UserCamera>() : new ArrayList<>(list);
+    }
+
+    /**
+     * Hot-swaps the active region's camera dataset and clears stale per-record tracking state; the file it already has changes
+     * nothing (R74). Returns whether it was another.
+     */
+    boolean setFile(CameraFile next) {
+        if (next == file) {
+            return false;
+        }
+        this.file = next;
+        tracking.clear();
+        passed.clear();
+        ahead.clear();
+        newlyPassed.clear();
+        return true;
     }
 
     /** Records looked at by the last fix; a test checks it stays far below the file size. */

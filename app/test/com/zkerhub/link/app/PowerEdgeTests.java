@@ -274,7 +274,7 @@ public final class PowerEdgeTests {
     /** E8. */
     private static void looks() {
         for (int which = PowerBar.LOOK_EDGE_FILL; which <= PowerBar.LOOK_EDGE_LED; which++) {
-            PowerBar.Look lk = look(which, SettingsCodec.POWER_ACCEL_COLOUR, 0, SettingsCodec.POWER_REGEN_COLOUR, 1, SettingsCodec.POWER_TRACK, 0);
+            PowerBar.Look lk = look(which, SettingsCodec.POWER_COLOUR_MODE, 0, SettingsCodec.POWER_ACCEL_COLOUR, 0, SettingsCodec.POWER_REGEN_COLOUR, 1, SettingsCodec.POWER_TRACK, 0);
             int acc = Theme.POWER_COLOURS[0];
             int reg = Theme.POWER_COLOURS[1];
             check(acc != reg, "the test colours differ");
@@ -292,7 +292,7 @@ public final class PowerEdgeTests {
             check(low.calls() >= idle.calls(), "runs");
         }
         // the share is measured from the centre on the nominal length
-        PowerBar.Look fill = look(PowerBar.LOOK_EDGE_FILL, SettingsCodec.POWER_TRACK, 0);
+        PowerBar.Look fill = look(PowerBar.LOOK_EDGE_FILL, SettingsCodec.POWER_COLOUR_MODE, 0, SettingsCodec.POWER_TRACK, 0);
         Rec half = draw(fill, AREA, Theme.HUD_CAR_DYNAMIC, 0.5, 0);
         boolean found = false;
         float centre = AREA[0] + AREA[2] / 2f;
@@ -477,10 +477,10 @@ public final class PowerEdgeTests {
             check(section.contains(k) && all.contains(k), k + " is in the section Reset and the global Reset");
         }
         check(!section.contains(SettingsCodec.POWER_EDGE_POS) && !all.contains(SettingsCodec.POWER_EDGE_POS), "the position is a place: no Reset takes it");
-        // E16: an old store is the bar and today's sizes
+        // E16: an old store defaults to Tape ladder on HUD with today's sizes
         PowerBar.Look old = PowerBar.look(stored(SettingsCodec.POWER_HUD_LEN, 360));
-        eq(PowerBar.LOOK_BAR, old.hudLook);
-        check(!old.hudEdge() && !old.hudMeter(), "an old store is the bar");
+        eq(Theme.POWER_LOOK_LADDER, old.hudLook);
+        check(!old.hudEdge() && old.hudMeter(), "default HUD look is Tape ladder");
         eq(360, old.hudLen);
         eq(28, old.hudThick);
         eq(14, old.edgeThick);
@@ -489,8 +489,8 @@ public final class PowerEdgeTests {
         eq(100, old.edgeStr);
         eq(100, old.edgeReach);
         eq(PowerBar.EDGE_BOTTOM, old.edgeAt);
-        // a Look this build does not know is the bar; the meter is still the meter and not an edge
-        eq(PowerBar.LOOK_BAR, PowerBar.look(stored(SettingsCodec.POWER_HUD_LOOK, Theme.POWER_LOOK_NAMES.length)).hudLook);
+        // a Look this build does not know falls back to the default; the meter is still the meter and not an edge
+        eq(Theme.POWER_LOOK_LADDER, PowerBar.look(stored(SettingsCodec.POWER_HUD_LOOK, Theme.POWER_LOOK_NAMES.length)).hudLook);
         check(PowerBar.look(stored(SettingsCodec.POWER_HUD_LOOK, 1)).hudMeter() && !PowerBar.look(stored(SettingsCodec.POWER_HUD_LOOK, 1)).hudEdge(), "the sweep is the meter");
         for (int k = 2; k <= 6; k++) {
             check(PowerBar.look(stored(SettingsCodec.POWER_HUD_LOOK, k)).hudEdge() && !PowerBar.look(stored(SettingsCodec.POWER_HUD_LOOK, k)).hudMeter(), "look " + k + " is an edge look");

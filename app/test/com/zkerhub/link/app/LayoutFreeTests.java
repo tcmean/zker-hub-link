@@ -393,14 +393,17 @@ public final class LayoutFreeTests {
         int canvas = page.indexOf("left.addView(canvas");
         int tools = page.indexOf("tools.addView(Ui.button(context,\"Alignallmodes\"");
         int inset = page.indexOf("insetLine=Ui.text(");
-        check(canvas > 0 && tools > canvas && inset > canvas, "the canvas, tool column and inset readout are in the top row");
+        check(canvas > 0 && tools > canvas, "the canvas and the tool column are in the top row");
+        check(inset > 0 && inset < canvas && page.indexOf("above.addView(insetLine,") > inset, "the inset readout is in the line above the canvas (R84)");
         check(page.contains("topRow.addView(tools"), "the tool column sits beside the canvas in the top row");
         check(Theme.LAYOUT_STANDARD_NOTE.equals("Dynamic view off"), "the note's words");
     }
 
     static void itemNames() {
         Map<String, Object> m = new HashMap<>();
-        eq(Arrays.asList("Sign", "Left arrow", "Right arrow", "Power bar"), Arrays.asList(PositionTargets.itemNames(m)));
+        eq(Arrays.asList("Sign", "Left arrow", "Right arrow", "Power meter"), Arrays.asList(PositionTargets.itemNames(m)));
+        m.put(SettingsCodec.POWER_HUD_LOOK, PowerBar.LOOK_BAR);
+        eq("Power bar", PositionTargets.itemNames(m)[PositionTargets.ITEM_POWER]);
         m.put(SettingsCodec.POWER_HUD_LOOK, PowerBar.LOOK_SWEEP);
         eq("Power meter", PositionTargets.itemNames(m)[PositionTargets.ITEM_POWER]);
         m.put(SettingsCodec.POWER_HUD_LOOK, PowerBar.LOOK_EDGE_FILL);
@@ -483,7 +486,10 @@ public final class LayoutFreeTests {
     /** The settings for each kind's look: Bar (the bar, horizontal), Vertical (the bar drawn vertical), Vertical (a tape), Meter (the sweep). */
     private static Map<String, Object> lookOf(int g) {
         Map<String, Object> m = new HashMap<>();
-        if (g == PowerBar.GROUP_VERTICAL) {
+        if (g == PowerBar.GROUP_BAR) {
+            m.put(SettingsCodec.POWER_HUD_LOOK, PowerBar.LOOK_BAR);
+        } else if (g == PowerBar.GROUP_VERTICAL) {
+            m.put(SettingsCodec.POWER_HUD_LOOK, PowerBar.LOOK_BAR);
             m.put(SettingsCodec.POWER_HUD_ORIENT, PowerBar.VERTICAL);
         } else if (g == PowerBar.GROUP_METER) {
             m.put(SettingsCodec.POWER_HUD_LOOK, PowerBar.LOOK_SWEEP);
@@ -524,6 +530,7 @@ public final class LayoutFreeTests {
         }
         // a key of the kind that already exists is never overwritten
         Map<String, Object> m = new HashMap<>();
+        m.put(SettingsCodec.POWER_HUD_LOOK, PowerBar.LOOK_BAR);
         m.put(SettingsCodec.POWER_HUD_OLD_KEYS[0][0], 300);
         m.put(SettingsCodec.POWER_HUD_OLD_KEYS[0][1], 120);
         m.put(SettingsCodec.POWER_HUD_KEYS[0][0], 700);
@@ -556,6 +563,7 @@ public final class LayoutFreeTests {
         for (HudMode mode : HudMode.values()) {
             // each kind's last-set place; switching the look switches the place
             Map<String, Object> m = new HashMap<>();
+            m.put(SettingsCodec.POWER_HUD_LOOK, PowerBar.LOOK_BAR);
             m.put(SettingsCodec.POWER_HUD_KEYS[mode.ordinal()][0], 300);
             m.put(SettingsCodec.POWER_HUD_KEYS[mode.ordinal()][1], 150);
             m.put(SettingsCodec.POWER_HUD_METER_KEYS[mode.ordinal()][0], 760);
@@ -581,13 +589,13 @@ public final class LayoutFreeTests {
             eq(Arrays.asList(900, 0), Arrays.asList(bar(m, mode)[0], bar(m, mode)[1]));
         }
         // each kind's default: the bar at 460/310 (CP50) from the area (cut to it), the vertical kind at its own numbers, the meter centred in the area
-        Map<String, Object> m = new HashMap<>();
+        Map<String, Object> m = lookOf(PowerBar.GROUP_BAR);
         int[] a = area(m);
         int[] b = bar(m, HudMode.STANDARD);
         eq(Arrays.asList(a[0] + 460, Math.min(a[1] + 310, a[1] + a[3] - b[3])), Arrays.asList(b[0], b[1]));
         Map<String, Object> vm = lookOf(PowerBar.GROUP_VERTICAL);
         int[] v = bar(vm, HudMode.STANDARD);
-        eq(Arrays.asList(a[0] + Theme.POWER_HUD_VERT_DEFAULT_ACROSS, a[1] + Theme.POWER_HUD_VERT_DEFAULT_DOWN), Arrays.asList(v[0], v[1]));
+        eq(Arrays.asList(a[0] + Theme.POWER_HUD_VERT_DEFAULT_ACROSS, a[1] + Math.max(0, a[3] - v[3] - Theme.POWER_HUD_VERT_DEFAULT_DOWN)), Arrays.asList(v[0], v[1]));
         Map<String, Object> mm = lookOf(PowerBar.GROUP_METER);
         int[] c = bar(mm, HudMode.STANDARD);
         eq(Arrays.asList(a[0] + (a[2] - c[2]) / 2, a[1] + (a[3] - c[3]) / 2), Arrays.asList(c[0], c[1]));

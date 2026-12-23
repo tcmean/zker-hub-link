@@ -190,6 +190,11 @@ class Widgets {
         return dependents.add(row, rule);
     }
 
+    /** As {@link #dependent}, for a row that keeps its room while hidden. */
+    <V extends View> V dependentKept(V row, Dependents.Rule rule) {
+        return dependents.addKept(row, rule);
+    }
+
     /** What runs after dependent rows appeared or went: the page decides its columns again. */
     void onShowHide(Runnable r) {
         dependents.onChange(r);
@@ -1005,7 +1010,7 @@ class Widgets {
     }
 
     /**
-     * Two-column grid of slot buttons where tapping a slot opens an inline dropdown list of all selectable options
+     * A grid of slot buttons ({@link Theme#QUICK_GRID_COLS} across, the choices {@link Theme#QUICK_CHOICE_COLS}) where tapping a slot opens an inline dropdown list of all selectable options
      * instead of cycling one by one; choosing an option records one Undo entry over {@code keys} and closes the dropdown.
      */
     LinearLayout cycleGrid(final String label, final String[] names, final Name face, final int[] optionValues,
@@ -1020,7 +1025,7 @@ class Widgets {
         dropBox.setVisibility(View.GONE);
         final TextView dropTitle = Ui.text(context, "", true, false);
         dropBox.addView(dropTitle);
-        final ChoiceRow dropGrid = new ChoiceRow(context).grid(Theme.QUICK_GRID_COLS);
+        final ChoiceRow dropGrid = new ChoiceRow(context).grid(Theme.QUICK_CHOICE_COLS);
         dropBox.addView(dropGrid, Ui.below(context, -1));
         final List<TextView> optionButtons = new ArrayList<>();
         final Runnable[] refreshDrop = new Runnable[1];

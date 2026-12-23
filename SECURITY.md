@@ -14,7 +14,7 @@ In scope:
 
 - **The read-only rule.** The app must never write to the car: no vehicle setters or requests, no camera open, no wake lock,
   no boot start. `ClassGate`, `ReflectGate` and `ProbeTests` enforce this on every build. A way around them is a vulnerability.
-- **Permissions.** The APK asks for exactly seven permissions (`app/build.sh` checks the list). An extra permission, or
+- **Permissions.** The APK asks for exactly nine permissions (`app/build.sh` checks the list), with `INTERNET` restricted by `ClassGate` to `GitHubClient` (HTTPS GitHub hosts only) and the car readings probe strictly offline. An extra permission, or
   a feature that needs one without being declared, is a vulnerability.
 - Leaks of location, keys or personal data from the app or from the tools in `tools/`.
 

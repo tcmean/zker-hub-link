@@ -725,15 +725,15 @@ public final class EngineTests {
         Rig b = new Rig(chimey().minTimeMs(0).chimeGapMs(10000).build());
         b.hold(0, 1000, 75);
         b.set(1000, chimey().minTimeMs(0).chimeGapMs(200).build());
-        Rig c = new Rig(base().minTimeMs(0).build());
+        Rig c = new Rig(base().minTimeMs(0).chimeOn(false).build());
         c.car(0, 75);
         c.set(100, chimey().minTimeMs(0).build());
-        Rig o = new Rig(base().minTimeMs(0).chimeRepeat(false).build());
+        Rig o = new Rig(base().minTimeMs(0).chimeRepeat(false).chimeOn(false).build());
         o.car(0, 75);
         o.set(100, base().minTimeMs(0).chimeRepeat(false).chimeOn(true).build());
         Rig o2 = new Rig(base().minTimeMs(0).chimeRepeat(false).chimeOn(true).build());
         o2.car(0, 75);
-        o2.set(50, base().minTimeMs(0).chimeRepeat(false).build());
+        o2.set(50, base().minTimeMs(0).chimeRepeat(false).chimeOn(false).build());
         o2.set(100, base().minTimeMs(0).chimeRepeat(false).chimeOn(true).build());
         row("R17 settings change mid-chime", "length 2 s to 0.2 s; gap 10 s to 0.2 s; chime on while ON (repeat, once); off and on in once mode",
                 "0/60 2200/60 | 0/60 1000/60 | 100/60 | 100/60 | 0/60",

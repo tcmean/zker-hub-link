@@ -290,7 +290,7 @@ public final class HubTests {
             eq(1, owners);
         }
         eq(Arrays.asList("Speed limit", "Power bar", "Turn signals", "Blind spot", "Gear tones", "Sprint", "Charging", "Display", "App"), featureNames());
-        eq(Arrays.asList(SettingsPages.SOURCES, SettingsPages.OVER, SettingsPages.SIGN, SettingsPages.EDGE, SettingsPages.CHIME, SettingsPages.SPEED_HUD, SettingsPages.CAMERAS),
+        eq(Arrays.asList(SettingsPages.SOURCES, SettingsPages.OVER, SettingsPages.SIGN, SettingsPages.EDGE, SettingsPages.CHIME, SettingsPages.SPEED_HUD, SettingsPages.CAMERAS, SettingsPages.MAPS),
                 pagesOf(SettingsPages.FEATURE_SPEED));
         eq(Arrays.asList(SettingsPages.POWER_LOOK, SettingsPages.POWER_SCREEN, SettingsPages.POWER_HUD), pagesOf(SettingsPages.FEATURE_POWER));
         eq(Arrays.asList(SettingsPages.TURN), pagesOf(SettingsPages.FEATURE_TURN));
@@ -737,8 +737,8 @@ public final class HubTests {
         while (m.find()) {
             permissions++;
         }
-        eq(7, permissions);
-        check(!manifest.contains("<receiver") && !manifest.contains("<provider"), "no receiver, no provider");
+        eq(9, permissions);
+        check(!manifest.contains("<receiver") && count(manifest, "<provider") == 1 && manifest.contains("com.zkerhub.link.app.ApkFileProvider"), "no receiver, only ApkFileProvider");
         for (String cls : new String[] {"SpeedLimitActivity", "SettingsActivity", "SettingsPages", "PageFrame", "Ui", "Icons", "Recreate"}) {
             String c = code(cls);
             for (String banned : new String[] {"bindService", "WakeLock", "BOOT_COMPLETED", "openCamera", "setFunctionValue"}) {

@@ -315,6 +315,16 @@ test('rename: newest zker-hub-link build is served; older list mixes both prefix
   } finally { s.child.kill(); t.done(); }
 });
 
+test('R63: of two builds of one version the one build-info.json names (build 1) is served, build 0 listed as older', async () => {
+  const rel = build => `zker-hub-link-1.1.1-${build}.apk`;
+  const t = builds([rel(1010100), rel(1010101)], rel(1010101)); const s = await startBuilds(t);
+  try {
+    const {body} = await page(s, await signIn(s.base));
+    assert.ok(body.includes(`/${rel(1010101)}"><button`), 'build 1 is the top section');
+    assert.deepEqual(olderRows(body), [rel(1010100)]);
+  } finally { s.child.kill(); t.done(); }
+});
+
 test('L-5: newest is a dirty build -> top section unchanged, list is clean builds only', async () => {
   const dirty = 'zker-car-probe-0.5.0-37-dirty-debug.apk';
   const t = builds([dirty, NEWEST, cleanName('0.4.0', 31)], dirty); const s = await startBuilds(t);

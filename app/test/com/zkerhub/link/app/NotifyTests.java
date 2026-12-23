@@ -197,7 +197,7 @@ public final class NotifyTests {
         }
         String manifest = new String(Files.readAllBytes(probeDir.resolve("AndroidManifest.xml")), StandardCharsets.UTF_8);
         check(!manifest.contains("<receiver"), "a receiver");
-        check(manifest.split("<uses-permission", -1).length - 1 == 7, "not 7 permissions");
+        check(manifest.split("<uses-permission", -1).length - 1 == 9, "not 9 permissions");
         check(manifest.contains("<service android:name=\"com.zkerhub.link.app.DriveService\" android:exported=\"false\""), "DriveService exported");
         check(!manifest.contains("AppExit"), "AppExit in the manifest");
     }
@@ -332,7 +332,8 @@ public final class NotifyTests {
         // the app package only: the probe package's own NavSettings names android.net.Uri (builder 09: the walk over all of src could never pass)
         try (java.util.stream.Stream<java.nio.file.Path> files = Files.walk(probeDir.resolve("src/com/zkerhub/link/app"))) {
             for (java.nio.file.Path f : (Iterable<java.nio.file.Path>) files.filter(x -> x.toString().endsWith(".java"))::iterator) {
-                if (f.getFileName().toString().equals("TomTomClient.java")) {
+                String fn = f.getFileName().toString();
+                if (fn.equals("TomTomClient.java") || fn.equals("GitHubClient.java") || fn.equals("ApkFileProvider.java")) {
                     continue;
                 }
                 String text = new String(Files.readAllBytes(f), StandardCharsets.UTF_8);
@@ -391,9 +392,9 @@ public final class NotifyTests {
         check(pins.body("SettingsActivity", "protected void onPause()", 1).startsWith("{stopNotifTick();"), "onPause does not stop the readout tick first");
         check(pins.body("SettingsActivity", "protected void onDestroy()", 1).startsWith("{stopNotifLine();"), "onDestroy does not stop the readout tick first");
         pins.times("SettingsActivity", "stopNotifLine();", 3); // about(), notifLine(), onDestroy (the tick stops through stopNotifTick, N1d)
-        pins.same("SettingsActivity", "private void stopNotifLine()", "{if(chargeAbout!=null){chargeAbout.stop();}if(notifWatch!=null){notifWatch.stop();notifWatch=null;}notifLine=null;}");
+        pins.same("SettingsActivity", "private void stopNotifLine()", "{if(chargeAbout!=null){chargeAbout.stop();}if(updateCard!=null){updateCard.stop();}if(notifWatch!=null){notifWatch.stop();notifWatch=null;}notifLine=null;}");
         // N1c, N1d: every start and stop of the tick goes through readoutWanted(); resume, focus gain and the closing of the setup or What's new start it only when true
-        pins.same("SettingsActivity", "private void stopNotifTick()", "{if(chargeAbout!=null){chargeAbout.stop();}if(notifWatch!=null){notifWatch.stop();}}");
+        pins.same("SettingsActivity", "private void stopNotifTick()", "{if(chargeAbout!=null){chargeAbout.stop();}if(updateCard!=null){updateCard.stop();}if(notifWatch!=null){notifWatch.stop();}}");
         pins.same("SettingsActivity", "private boolean readoutWanted()", "{returnSettingsPages.readoutWanted(page,prefs.devMode(),wizardOn,whatsNewShown,windowFocused);}");
         pins.same("SettingsActivity", "private void startNotifTick()", "{if(chargeAbout!=null){chargeAbout.start();}if(readoutWanted()&&notifLine!=null&&notifWatch!=null){notifLine.setText(NotifyReader.read(this));notifWatch.start();}}");
         String resume = pins.body("SettingsActivity", "protected void onResume()", 1);
@@ -416,7 +417,7 @@ public final class NotifyTests {
         pins.times("SettingsActivity", "about();", 1); // only open() builds About
         pins.times("SettingsActivity", "refreshAbout();", 2); // the tap seven times and the Off button, nothing else (not resume)
         check(pins.body("SettingsActivity", "private void open(int index)", 1).contains("content.removeAllViews();second.removeAllViews();lead.removeAllViews();joins.clear();")
-                && pins.body("SettingsActivity", "private void open(int index)", 1).contains("about();}visual.showTiles();settle();}"), "open no longer clears both columns, the joins, and settles");
+                && pins.body("SettingsActivity", "private void open(int index)", 1).contains("about();}visual.showTiles();if(PageFrame.fixedSides(page)){split();}else{settle();}}"), "open no longer clears both columns, the joins, and settles");
         // A second start while one runs posts nothing (at most one tick)
         check(pins.flat("Anim").contains("voidstart(){if(!running){running=true;handler().postDelayed(this,period.ms);}}"), "Anim.Every.start can post a second tick");
         // The reader is called nowhere else (a second caller would read outside developer mode)

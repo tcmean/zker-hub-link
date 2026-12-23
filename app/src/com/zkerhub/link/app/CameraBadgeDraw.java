@@ -17,6 +17,10 @@ final class CameraBadgeDraw {
     private final RectF box = new RectF();
     private final RectF barBox = new RectF();
     private final RectF iconBox = new RectF();
+    private final boolean animate;
+    private final HudFade fade;
+    private CameraState heldCam;
+    private float alpha = 1f;
     private long lastCamId;
     private int lastDistM = -1;
     private String prevDistText = "";
@@ -24,6 +28,12 @@ final class CameraBadgeDraw {
     private boolean rollDown = true;
 
     CameraBadgeDraw() {
+        this(true);
+    }
+
+    CameraBadgeDraw(boolean animate) {
+        this.animate = animate;
+        this.fade = new HudFade(false, Theme.SIGN_FADE_IN_MS);
         fill.setStyle(Paint.Style.FILL);
         stroke.setStyle(Paint.Style.STROKE);
         stroke.setStrokeCap(Paint.Cap.ROUND);
@@ -31,9 +41,33 @@ final class CameraBadgeDraw {
         text.setTextAlign(Paint.Align.LEFT);
     }
 
-    /** True while the camera distance number is mid-roll. */
+    /** True while the camera distance number is mid-roll or the alert is fading in/out. */
     boolean rolling() {
-        return !prevDistText.isEmpty() && Anim.now() - rollStartMs < Theme.CAM_DIST_ROLL_MS;
+        long now = Anim.now();
+        return fade.active(now) || (!prevDistText.isEmpty() && now - rollStartMs < Theme.CAM_DIST_ROLL_MS);
+    }
+
+    private CameraState stepFade(CameraState cam, boolean visible) {
+        long now = Anim.now();
+        fade.set(visible, now, animate);
+        if (visible) {
+            heldCam = cam;
+        }
+        alpha = fade.value(now);
+        if (alpha <= 0f) {
+            if (!visible) {
+                heldCam = null;
+            }
+            return null;
+        }
+        return visible ? cam : heldCam;
+    }
+
+    private void tint(Paint p, int color) {
+        p.setColor(color);
+        if (alpha < 1f) {
+            p.setAlpha(Math.round(((color >>> Theme.SIGNAL_ALPHA_SHIFT) & Theme.ALPHA_MAX) * alpha));
+        }
     }
 
     private void syncRoll(CameraState cam) {
@@ -106,10 +140,15 @@ final class CameraBadgeDraw {
      */
     void drawScreen(Canvas c, CameraState cam, float cx, float cy, float signBox, float density, float scale, float[] outRect) {
         syncRoll(cam);
-        if (cam == null || !cam.active) {
+        boolean on = cam != null && cam.active;
+        if (!on) {
             clear(outRect);
+        }
+        cam = stepFade(cam, on);
+        if (cam == null) {
             return;
         }
+        float[] hitRect = on ? outRect : null;
         float unit = density * scale;
         float bottomY = cy + signBox / 2f;
         boolean warn = cam.over && cam.warnVisual && !cam.muted;
@@ -119,11 +158,11 @@ final class CameraBadgeDraw {
             // Outer camera-coloured ring or soft halo around the speed limit sign
             float r = signBox * Theme.CAM_RING_SIGN_SHARE + Theme.CAM_RING_PAD_DP * unit;
             if (cam.look == Theme.CAM_LOOK_EDGE_GLOW) {
-                stroke.setColor(warn ? Theme.CAM_EDGE_WARN_BG : Theme.CAM_RING_HALO);
+                tint(stroke, warn ? Theme.CAM_EDGE_WARN_BG : Theme.CAM_RING_HALO);
                 stroke.setStrokeWidth(Theme.CAM_RING_HALO_STROKE_DP * unit);
                 c.drawCircle(cx, cy, r, stroke);
             }
-            stroke.setColor(accent);
+            tint(stroke, accent);
             stroke.setStrokeWidth(Theme.CAM_RING_STROKE_DP * unit);
             c.drawCircle(cx, cy, r, stroke);
         }
@@ -133,25 +172,25 @@ final class CameraBadgeDraw {
             float badgeSz = Theme.CAM_SIGN_BADGE_DP * unit;
             float bx = cx + signBox * Theme.CAM_BADGE_SIGN_OFFSET;
             float by = cy - signBox * Theme.CAM_BADGE_SIGN_OFFSET;
-            fill.setColor(cam.muted ? Theme.CAM_PILL_MUTED_BG : warn ? Theme.CAM_PILL_WARN_BG : Theme.CAM_PILL_BG);
+            tint(fill, cam.muted ? Theme.CAM_PILL_MUTED_BG : warn ? Theme.CAM_PILL_WARN_BG : Theme.CAM_PILL_BG);
             c.drawCircle(bx, by, badgeSz / 2f, fill);
-            stroke.setColor(accent);
+            tint(stroke, accent);
             stroke.setStrokeWidth(Theme.CAM_BADGE_BORDER_DP * unit);
             c.drawCircle(bx, by, badgeSz / 2f, stroke);
             float iconSz = badgeSz * Theme.CAM_MOBILE_LEG_TOP;
             drawGlyph(c, cam, bx - iconSz / 2f, by - iconSz / 2f, iconSz, cam.muted ? Theme.CAM_MUTED_INK : Theme.CAM_INFO_INK, warn);
-            drawScreenPill(c, cam, cx, bottomY, unit, false, true, false, outRect);
+            drawScreenPill(c, cam, cx, bottomY, unit, false, true, false, hitRect);
             return;
         }
 
         if (cam.look == Theme.CAM_LOOK_BANNER) {
-            drawScreenBanner(c, cam, cx, bottomY, unit, warn, accent, outRect);
+            drawScreenBanner(c, cam, cx, bottomY, unit, warn, accent, hitRect);
             return;
         }
 
         boolean showText = cam.look != Theme.CAM_LOOK_ICON_ONLY;
         boolean showBar = cam.look == Theme.CAM_LOOK_DIST_BAR && !cam.muted;
-        drawScreenPill(c, cam, cx, bottomY, unit, true, showText, showBar, outRect);
+        drawScreenPill(c, cam, cx, bottomY, unit, true, showText, showBar, hitRect);
     }
 
     private void drawScreenPill(Canvas c, CameraState cam, float cx, float bottomY, float unit,
@@ -179,9 +218,9 @@ final class CameraBadgeDraw {
         boolean warn = cam.over && cam.warnVisual && !cam.muted;
         int bg = cam.muted ? Theme.CAM_PILL_MUTED_BG : warn ? Theme.CAM_PILL_WARN_BG : Theme.CAM_PILL_BG;
         int ink = cam.muted ? Theme.CAM_MUTED_INK : Theme.CAM_INFO_INK;
-        fill.setColor(bg);
+        tint(fill, bg);
         c.drawRoundRect(box, radius, radius, fill);
-        stroke.setColor(warn ? Theme.CAM_WARN_RED : ink);
+        tint(stroke, warn ? Theme.CAM_WARN_RED : ink);
         stroke.setStrokeWidth(Theme.CAM_BADGE_BORDER_DP * unit);
         c.drawRoundRect(box, radius, radius, stroke);
         float x = left + padX;
@@ -191,7 +230,7 @@ final class CameraBadgeDraw {
             x += iconSz + gap;
         }
         if (showText) {
-            text.setColor(ink);
+            tint(text, ink);
             float base = top + h / 2f - (text.ascent() + text.descent()) / 2f;
             drawDistance(c, cam, label, x, base, top, top + h);
         }
@@ -201,10 +240,10 @@ final class CameraBadgeDraw {
             float barLeft = left + padX;
             float barW = w - padX * 2;
             barBox.set(barLeft, barTop, barLeft + barW, barTop + barH);
-            fill.setColor(Theme.CAM_BAR_TRACK);
+            tint(fill, Theme.CAM_BAR_TRACK);
             c.drawRoundRect(barBox, barH / 2f, barH / 2f, fill);
             barBox.set(barLeft, barTop, barLeft + barW * cam.progress(), barTop + barH);
-            fill.setColor(warn ? Theme.CAM_WARN_RED : Theme.CAM_AMBER);
+            tint(fill, warn ? Theme.CAM_WARN_RED : Theme.CAM_AMBER);
             c.drawRoundRect(barBox, barH / 2f, barH / 2f, fill);
         }
     }
@@ -231,16 +270,16 @@ final class CameraBadgeDraw {
         int bg = cam.muted ? Theme.CAM_PILL_MUTED_BG : warn ? Theme.CAM_PILL_WARN_BG : Theme.CAM_PILL_BG;
         int ink = cam.muted ? Theme.CAM_MUTED_INK : Theme.CAM_INFO_INK;
         float radius = Theme.CAM_BADGE_RADIUS_DP * unit;
-        fill.setColor(bg);
+        tint(fill, bg);
         c.drawRoundRect(box, radius, radius, fill);
-        stroke.setColor(accent);
+        tint(stroke, accent);
         stroke.setStrokeWidth(Theme.CAM_BADGE_BORDER_DP * unit);
         c.drawRoundRect(box, radius, radius, stroke);
         float iconX = left + padX;
         float iconY = top + (h - iconSz) / 2f;
         drawGlyph(c, cam, iconX, iconY, iconSz, ink, warn);
         float tx = iconX + iconSz + gap;
-        text.setColor(ink);
+        tint(text, ink);
         text.setTextSize(textPx);
         c.drawText(topLine, tx, top + h * Theme.CAM_RING_SIGN_SHARE, text);
         text.setTextSize(subPx);
@@ -249,11 +288,11 @@ final class CameraBadgeDraw {
             float barH = Theme.CAM_BAR_H_DP * unit;
             float barTop = bottomY - barH;
             barBox.set(left + radius / 2f, barTop, left + w - radius / 2f, bottomY);
-            fill.setColor(Theme.CAM_BAR_TRACK);
+            tint(fill, Theme.CAM_BAR_TRACK);
             c.drawRoundRect(barBox, barH / 2f, barH / 2f, fill);
             float barW = barBox.right - barBox.left;
             barBox.right = barBox.left + barW * cam.progress();
-            fill.setColor(accent);
+            tint(fill, accent);
             c.drawRoundRect(barBox, barH / 2f, barH / 2f, fill);
         }
     }
@@ -264,7 +303,12 @@ final class CameraBadgeDraw {
      */
     void drawHud(Canvas c, CameraState cam, float signLeft, float signTop, float signBoxPx, int[] area, int viewW, int viewH) {
         syncRoll(cam);
+        boolean on = true;
         if (cam == null || !cam.onHud()) {
+            on = false;
+        }
+        cam = stepFade(cam, on);
+        if (cam == null) {
             return;
         }
         boolean warn = cam.over && cam.warnVisual;
@@ -272,7 +316,7 @@ final class CameraBadgeDraw {
         int accent = warn ? Theme.CAM_WARN_RED : Theme.CAM_AMBER;
 
         if (cam.look == Theme.CAM_LOOK_EDGE_GLOW && area != null && area.length >= 4 && viewW > signBoxPx + Theme.CAM_HUD_EDGE_W_PX) {
-            fill.setColor(warn ? Theme.CAM_EDGE_WARN_BG : Theme.CAM_EDGE_INFO_BG);
+            tint(fill, warn ? Theme.CAM_EDGE_WARN_BG : Theme.CAM_EDGE_INFO_BG);
             float ew = Theme.CAM_HUD_EDGE_W_PX;
             c.drawRect(area[0], area[1], area[0] + ew, area[1] + area[3], fill);
             c.drawRect(area[0] + area[2] - ew, area[1], area[0] + area[2], area[1] + area[3], fill);
@@ -281,7 +325,7 @@ final class CameraBadgeDraw {
         if (cam.look == Theme.CAM_LOOK_RING) {
             float cx = signLeft + signBoxPx / 2f;
             float cy = signTop + signBoxPx / 2f;
-            stroke.setColor(accent);
+            tint(stroke, accent);
             stroke.setStrokeWidth(Theme.CAM_HUD_RING_STROKE_PX);
             c.drawCircle(cx, cy, signBoxPx * Theme.CAM_RING_SIGN_SHARE, stroke);
         }
@@ -297,9 +341,9 @@ final class CameraBadgeDraw {
             float bx = cx + signBoxPx * Theme.CAM_BADGE_SIGN_OFFSET;
             float by = cy - signBoxPx * Theme.CAM_BADGE_SIGN_OFFSET;
             float r = Theme.CAM_HUD_ICON_PX;
-            fill.setColor(warn ? Theme.CAM_HUD_WARN_BG : Theme.CAM_HUD_INFO_BG);
+            tint(fill, warn ? Theme.CAM_HUD_WARN_BG : Theme.CAM_HUD_INFO_BG);
             c.drawCircle(bx, by, r, fill);
-            stroke.setColor(ink);
+            tint(stroke, ink);
             stroke.setStrokeWidth(Theme.CAM_HUD_STROKE_PX);
             c.drawCircle(bx, by, r, stroke);
             drawGlyph(c, cam, bx - Theme.CAM_HUD_ICON_PX / 2f, by - Theme.CAM_HUD_ICON_PX / 2f, Theme.CAM_HUD_ICON_PX, ink, warn);
@@ -339,16 +383,16 @@ final class CameraBadgeDraw {
             top = Math.max(minY, Math.min(maxY - h, top));
         }
         box.set(left, top, left + w, top + h);
-        fill.setColor(warn ? Theme.CAM_HUD_WARN_BG : Theme.CAM_HUD_INFO_BG);
+        tint(fill, warn ? Theme.CAM_HUD_WARN_BG : Theme.CAM_HUD_INFO_BG);
         c.drawRoundRect(box, Theme.CAM_HUD_RADIUS_PX, Theme.CAM_HUD_RADIUS_PX, fill);
-        stroke.setColor(ink);
+        tint(stroke, ink);
         stroke.setStrokeWidth(Theme.CAM_HUD_STROKE_PX);
         c.drawRoundRect(box, Theme.CAM_HUD_RADIUS_PX, Theme.CAM_HUD_RADIUS_PX, stroke);
         float iconX = left + padX;
         float iconY = top + (Theme.CAM_HUD_H_PX - iconSz) / 2f;
         drawGlyph(c, cam, iconX, iconY, iconSz, ink, warn);
         if (showText) {
-            text.setColor(ink);
+            tint(text, ink);
             float base = top + Theme.CAM_HUD_H_PX / 2f - (text.ascent() + text.descent()) / 2f;
             drawDistance(c, cam, label, iconX + iconSz + gap, base, top, top + Theme.CAM_HUD_H_PX);
         }
@@ -358,10 +402,10 @@ final class CameraBadgeDraw {
             float barW = w - padX * 2;
             float barH = Theme.CAM_HUD_BAR_H_PX;
             barBox.set(barLeft, barTop, barLeft + barW, barTop + barH);
-            fill.setColor(Theme.CAM_BAR_TRACK);
+            tint(fill, Theme.CAM_BAR_TRACK);
             c.drawRoundRect(barBox, barH / 2f, barH / 2f, fill);
             barBox.right = barLeft + barW * cam.progress();
-            fill.setColor(accent);
+            tint(fill, accent);
             c.drawRoundRect(barBox, barH / 2f, barH / 2f, fill);
         }
     }
@@ -374,9 +418,9 @@ final class CameraBadgeDraw {
         left = Math.max(area[0], Math.min(area[0] + area[2] - w, left));
         top = Math.max(area[1], Math.min(area[1] + area[3] - h, top));
         box.set(left, top, left + w, top + h);
-        fill.setColor(warn ? Theme.CAM_HUD_WARN_BG : Theme.CAM_HUD_INFO_BG);
+        tint(fill, warn ? Theme.CAM_HUD_WARN_BG : Theme.CAM_HUD_INFO_BG);
         c.drawRoundRect(box, Theme.CAM_HUD_RADIUS_PX, Theme.CAM_HUD_RADIUS_PX, fill);
-        stroke.setColor(accent);
+        tint(stroke, accent);
         stroke.setStrokeWidth(Theme.CAM_HUD_STROKE_PX);
         c.drawRoundRect(box, Theme.CAM_HUD_RADIUS_PX, Theme.CAM_HUD_RADIUS_PX, stroke);
         float padX = Theme.CAM_HUD_PAD_X_PX;
@@ -385,7 +429,7 @@ final class CameraBadgeDraw {
         float iconY = top + (h - Theme.CAM_HUD_BAR_H_PX - iconSz) / 2f;
         drawGlyph(c, cam, iconX, iconY, iconSz, ink, warn);
         String line = cam.hudDist ? cam.typeLabel() + " · " + cam.distanceText() : cam.typeLabel();
-        text.setColor(ink);
+        tint(text, ink);
         text.setTextSize(Theme.CAM_HUD_TEXT_PX);
         float tx = iconX + iconSz + padX;
         float base = top + (h - Theme.CAM_HUD_BAR_H_PX) / 2f - (text.ascent() + text.descent()) / 2f;
@@ -394,30 +438,30 @@ final class CameraBadgeDraw {
         float barLeft = left + padX;
         float barW = w - padX * 2;
         barBox.set(barLeft, barTop, barLeft + barW, barTop + Theme.CAM_HUD_BAR_H_PX);
-        fill.setColor(Theme.CAM_BAR_TRACK);
+        tint(fill, Theme.CAM_BAR_TRACK);
         c.drawRoundRect(barBox, Theme.CAM_HUD_BAR_H_PX / 2f, Theme.CAM_HUD_BAR_H_PX / 2f, fill);
         barBox.right = barLeft + barW * cam.progress();
-        fill.setColor(accent);
+        tint(fill, accent);
         c.drawRoundRect(barBox, Theme.CAM_HUD_BAR_H_PX / 2f, Theme.CAM_HUD_BAR_H_PX / 2f, fill);
     }
 
     /** Draws the camera glyph for Fixed, Red-light, Mobile or My camera, plus a diagonal mute slash when muted. */
     private void drawGlyph(Canvas c, CameraState cam, float x, float y, float sz, int ink, boolean warn) {
         float sw = Math.max(1f, sz * Theme.CAM_ICON_STROKE_SHARE);
-        stroke.setColor(ink);
+        tint(stroke, ink);
         stroke.setStrokeWidth(sw);
-        fill.setColor(ink);
+        tint(fill, ink);
         if (cam.redLight) {
             float halfW = sz * Theme.CAM_USER_PIN_SCALE;
             float cx = x + sz / 2f;
             iconBox.set(cx - halfW, y + sw, cx + halfW, y + sz - sw);
             c.drawRoundRect(iconBox, sz * Theme.CAM_ICON_CORNER_SHARE, sz * Theme.CAM_ICON_CORNER_SHARE, stroke);
             float r = sz * Theme.CAM_RED_LIGHT_RADIUS;
-            fill.setColor(cam.muted ? Theme.CAM_MUTED_INK : Theme.CAM_WARN_RED);
+            tint(fill, cam.muted ? Theme.CAM_MUTED_INK : Theme.CAM_WARN_RED);
             c.drawCircle(cx, y + sz * Theme.CAM_USER_PIN_SCALE, r, fill);
-            fill.setColor(cam.muted ? Theme.CAM_MUTED_INK : Theme.CAM_AMBER);
+            tint(fill, cam.muted ? Theme.CAM_MUTED_INK : Theme.CAM_AMBER);
             c.drawCircle(cx, y + sz / 2f, r, fill);
-            fill.setColor(ink);
+            tint(fill, ink);
             c.drawCircle(cx, y + sz - sz * Theme.CAM_USER_PIN_SCALE, r, fill);
         } else if (!cam.user && cam.type == CameraFile.TYPE_MOBILE) {
             float top = y + sw;
@@ -442,19 +486,19 @@ final class CameraBadgeDraw {
             float cy = (bodyTop + bodyBot) / 2f;
             c.drawCircle(cx, cy, sz * Theme.CAM_ICON_LENS_SHARE, stroke);
             if (cam.user) {
-                fill.setColor(warn ? Theme.CAM_WARN_RED : Theme.CAM_AMBER);
+                tint(fill, warn ? Theme.CAM_WARN_RED : Theme.CAM_AMBER);
                 c.drawCircle(cx, y + sz * Theme.CAM_ICON_DOT_SHARE + sw, sz * Theme.CAM_RED_LIGHT_RADIUS, fill);
             } else {
                 float capW = sz * Theme.CAM_ICON_LENS_SHARE;
                 c.drawLine(cx - capW, bodyTop, cx + capW, bodyTop - sw, stroke);
-                fill.setColor(warn ? Theme.CAM_WARN_RED : ink);
+                tint(fill, warn ? Theme.CAM_WARN_RED : ink);
                 c.drawCircle(x + sz - sz * Theme.CAM_ICON_LENS_SHARE, bodyTop + sz * Theme.CAM_ICON_CORNER_SHARE,
                         sz * Theme.CAM_ICON_DOT_SHARE, fill);
             }
         }
         if (cam.muted) {
             float pad = sz * Theme.CAM_MUTE_SLASH_PAD;
-            stroke.setColor(Theme.CAM_MUTED_INK);
+            tint(stroke, Theme.CAM_MUTED_INK);
             stroke.setStrokeWidth(sw);
             c.drawLine(x + pad, y + sz - pad, x + sz - pad, y + pad, stroke);
         }

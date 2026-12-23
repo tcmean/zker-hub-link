@@ -25,6 +25,7 @@ final class SignRenderer {
     }
 
     private final Look look;
+    private boolean styledWhiteFace;
     private final Paint face = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint ringIdle = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint ringRed = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -85,6 +86,16 @@ final class SignRenderer {
 
     private static Typeface heavyFace;
     private static boolean thick;
+    /** When true, HUD speed limit signs draw a white disc with black text inside the red ring. */
+    private static volatile boolean hudWhiteFace;
+
+    static void setHudWhiteFace(boolean white) {
+        hudWhiteFace = white;
+    }
+
+    static boolean hudWhiteFace() {
+        return hudWhiteFace;
+    }
 
     /** The number's typeface, made once: the heaviest weight the system can give (S141), else plain bold. Every limit number uses it. */
     static Typeface numberFace() {
@@ -215,17 +226,21 @@ final class SignRenderer {
      */
     static int[] palette(boolean hud) {
         if (hud) {
-            return new int[] {Theme.hudFace, Theme.hudRed,Theme.hudRed, Theme.hudRed, Theme.hudInk, Theme.hudMark, Theme.hudAmber,
+            if (hudWhiteFace) {
+                return new int[] {Theme.hudInk, Theme.hudRed, Theme.hudRed, Theme.hudRed, Theme.hudFace, Theme.hudFace, Theme.hudAmber,
+                        Theme.hudFace};
+            }
+            return new int[] {Theme.hudFace, Theme.hudRed, Theme.hudRed, Theme.hudRed, Theme.hudInk, Theme.hudMark, Theme.hudAmber,
                     Theme.hudFace};
         }
-        return new int[] {faceColour(false, false), Theme.signRed,Theme.signRed, Theme.signRed, Theme.signInk, Theme.signInk, Theme.amber,
+        return new int[] {faceColour(false, false), Theme.signRed, Theme.signRed, Theme.signRed, Theme.signInk, Theme.signInk, Theme.amber,
                 Theme.signInk};
     }
 
     /** The face of a sign: the HUD's never changes (S54), a picked face is used as it is, otherwise the rail's, which is dimmed at night (S124). */
     static int faceColour(boolean hud, boolean picked) {
         if (hud) {
-            return Theme.hudFace;
+            return hudWhiteFace ? Theme.hudInk : Theme.hudFace;
         }
         return picked ? Theme.signFace : Theme.railSignFace;
     }
@@ -237,6 +252,7 @@ final class SignRenderer {
 
     /** Reads the colours again, after the car switched between day and night. The HUD look does not change. */
     void restyle() {
+        styledWhiteFace = hudWhiteFace;
         int[] c = palette(look == Look.HUD);
         glowPct = Theme.glowPct;
         face.setColor(c[0]);
@@ -248,10 +264,10 @@ final class SignRenderer {
         badge.setColor(c[6]);
         badgeText.setColor(c[7]);
         ringAmber.setColor(c[6]);
-        editedMark.setColor(editedColour(look == Look.HUD));
+        editedMark.setColor(look == Look.HUD && hudWhiteFace ? Theme.signEdited : editedColour(look == Look.HUD));
         disc.setColor(c[2]);
         border.setColor(c[2]);
-        numberInverted.setColor(Theme.invertedInk);
+        numberInverted.setColor(look == Look.HUD && hudWhiteFace ? Theme.hudFace : Theme.invertedInk);
         tabFill.setColor(Theme.railBg);
         tabInk.setColor(Theme.railInk);
     }
@@ -412,6 +428,9 @@ final class SignRenderer {
 
     /** As {@link #draw}, with every part faded by {@code opacity} (0 to 1): the rail's sign of a source with no value (S85). */
     void draw(Canvas c, float cx, float cy, float d, float reach, SignState s, float opacity) {
+        if (this.look == Look.HUD && styledWhiteFace != hudWhiteFace) {
+            restyle();
+        }
         WarningLook look = s.look;
         float warn = unit(s.warn);
         float effect = effect(look, warn, s.pulse);
@@ -475,16 +494,17 @@ final class SignRenderer {
         float middle = (number.ascent() + number.descent()) / 2;
         // The number rolls only at rest: no warning, caution or growth, and a sign the digits fit in (sign-roll SR5, SR6)
         SignRoll.Row row = s.roll != null && s.warn <= 0 && s.caution <= 0 && s.grow <= 0 ? rollRow(rollSlot, dd, s.roll.from, s.text, false) : null;
+        boolean invertInk = inverted && !(this.look == Look.HUD && hudWhiteFace);
         if (row != null) {
             s.roll.frame(rollFace(), row, x, cy - lift, rollFrame);
-            rollGlyphs(c, x, dd, number, inverted ? (1 - effect) * k : k);
-            if (inverted) {
+            rollGlyphs(c, x, dd, number, invertInk ? (1 - effect) * k : k);
+            if (invertInk) {
                 rollGlyphs(c, x, dd, numberInverted, effect * k);
             }
         } else {
-            tone(number, inverted ? (1 - effect) * k : k);
+            tone(number, invertInk ? (1 - effect) * k : k);
             c.drawText(s.text, x, cy - middle - lift, number);
-            if (inverted) {
+            if (invertInk) {
                 numberInverted.setTextSize(shown);
                 numberInverted.setStrokeWidth(stroke(shown));
                 tone(numberInverted, effect * k);

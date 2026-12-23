@@ -255,7 +255,7 @@ final class PageFrame {
         if (page == SettingsPages.SPEED_HUD) {
             return HUD;
         }
-        if (page == SettingsPages.LAYOUT || page == SettingsPages.CAMERAS) {
+        if (page == SettingsPages.LAYOUT || page == SettingsPages.CAMERAS || page == SettingsPages.MAPS) {
             return FULL;
         }
         return hasPreview(page) ? PREVIEW : PLAIN;
@@ -264,6 +264,17 @@ final class PageFrame {
     /** Whether the page keeps one column of settings whatever the window (SS12: the Power bar HUD page is controls left, preview right). */
     static boolean singleColumn(int page) {
         return page == SettingsPages.POWER_HUD;
+    }
+
+    /** The width of the row above the columns: the settings' within the rows' cap; the Maps, Gear tones, Display HUD and Quick button pages take all the room (R67 a, R80). */
+    static int leadWidthDp(int page, int settingsDp, int fontPct, int size) {
+        boolean all = page == SettingsPages.MAPS || page == SettingsPages.GEAR || page == SettingsPages.DISPLAY_HUD || page == SettingsPages.QUICK;
+        return all ? settingsDp : Math.min(settingsDp, rowMaxDp(PLAIN, fontPct, size));
+    }
+
+    /** Whether the page names what each column holds (R80): its columns never depend on heights, so it is drawn in them at once. */
+    static boolean fixedSides(int page) {
+        return page == SettingsPages.GEAR || page == SettingsPages.DISPLAY_HUD || page == SettingsPages.RAIL;
     }
 
     /** The bottom padding of the page column in dp: the Layout page keeps its last line clear of the fade (SS12). */

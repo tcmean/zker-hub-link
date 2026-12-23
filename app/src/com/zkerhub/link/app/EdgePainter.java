@@ -84,8 +84,18 @@ final class EdgePainter {
             shapeHeight = height;
             pieces = EdgeGeometry.pieces(look.where, look.style, look.strength, width, height);
         }
-        paint.setColor(colours[look.edgeColour.ordinal()]);
+        boolean police = look.edgeColour == WarningLook.EdgeColour.POLICE;
+        boolean flip = police && ((Anim.now() / Theme.EDGE_POLICE_MS) & 1L) != 0L;
+        int red = colours[WarningLook.EdgeColour.RED.ordinal()];
+        int blue = colours[WarningLook.EdgeColour.BLUE.ordinal()];
+        if (!police) {
+            paint.setColor(colours[look.edgeColour.ordinal()]);
+        }
         for (EdgeGeometry.Piece p : pieces) {
+            if (police) {
+                boolean leftOrTop = p.side == EdgeGeometry.LEFT || p.side == EdgeGeometry.TOP;
+                paint.setColor(leftOrTop ^ flip ? red : blue);
+            }
             if (p.type == EdgeGeometry.SOLID) {
                 paint.setAlpha(alpha(p.alpha, effect));
                 c.drawRect(p.left, p.top, p.right, p.bottom, paint);

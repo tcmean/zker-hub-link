@@ -487,7 +487,7 @@ final class WizardPage {
                 para(c, "Edge where sets where the HUD's edge shows. Its style, strength and colour stay on Settings › Speed limit › Edge, HUD tab.");
                 break;
             case WizardModel.CHIME_STEP:
-                para(c, "The chime plays a sound while you are over the limit. It is off until you turn it on: nothing is switched on for you.");
+                para(c, "The chime plays a sound while you are over the limit. It is on unless you turn it off.");
                 para(c, "Tap a sound to choose it, then press Play to hear it. Repeat plays it again after the gap while you stay over. "
                         + "Length and Gap set how long each chime is and the wait between chimes. Volume is the chime's own level.");
                 para(c, "Plays on: Navigation lowers the music under the chime; Warning uses the alarm volume. Rising volume gets louder "
@@ -847,6 +847,12 @@ final class WizardPage {
                 return look(hud).edge;
             }
         });
+        gated(c, widgets.note(Theme.EDGE_POLICE_NOTICE), new Cond() {
+            @Override
+            public boolean on() {
+                return look(hud).edge;
+            }
+        });
     }
 
     private void hudRows(LinearLayout c) {
@@ -895,7 +901,7 @@ final class WizardPage {
     }
 
     private void chimeRows(LinearLayout c) {
-        add(c, widgets.toggle("Chime", "Sound when over the limit. Off until you turn it on.", SettingsCodec.CHIME_ON, new Widgets.Value() {
+        add(c, widgets.toggle("Chime", "Sound when over the limit", SettingsCodec.CHIME_ON, new Widgets.Value() {
             @Override
             public long get() {
                 return flag(prefs.settings().chimeOn);

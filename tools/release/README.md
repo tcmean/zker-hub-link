@@ -28,3 +28,23 @@ bash tools/release/export-public.sh ../zker-hub-link-public --name "Your Name" -
 - It never pushes. Push the destination yourself when you have checked it.
 - The exported tree builds on its own: `bash app/build.sh` (needs a signing key, see the top-level README) and
   `node --test tools/**/*.test.mjs`.
+
+## Publishing
+
+`publish.sh` is run by the owner only. It checks the build, exports, pushes `main` and creates the GitHub Release of the
+current version with its APK. It stops if the destination is on a branch other than `main`.
+
+```bash
+bash tools/release/publish.sh [--dest <folder>] [--no-release] [--test] [--dry-run]
+```
+
+`--test` publishes the current build as a GitHub pre-release, never "Latest":
+
+- The same checks run. The destination must already be a previous export, clean and on `main`, so a stable release comes
+  first. It cannot be combined with `--no-release`.
+- The source is exported to branch `beta` and pushed there; `main` is untouched. The destination is switched back to `main`
+  however the run ends; files left by an unfinished export are kept.
+- The uploaded APK name ends `-test.apk` and the notes start "Test build, not for everyday use".
+- A pre-release is still public: anyone can see and download it.
+- It uses up its version number: the next stable release takes a higher one.
+

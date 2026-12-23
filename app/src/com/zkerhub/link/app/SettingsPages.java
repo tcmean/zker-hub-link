@@ -35,13 +35,15 @@ final class SettingsPages {
     static final int BLIND_SPOT = Theme.PAGE_BSM;
     /** The Speed cameras page: under Speed limit right after HUD (A6). */
     static final int CAMERAS = Theme.PAGE_CAMERAS;
+    /** The Offline maps manager page: under Speed limit right after Cameras. */
+    static final int MAPS = Theme.PAGE_MAPS;
 
     // Split from one string: a twenty-name array literal would put a size above 8 in a UI class, and those take numbers from Theme
     /** What the menu shows for each page. */
-    static final String[] NAMES = "Sources|Over-limit|Sign|Edge|Chime|HUD|Look|Screen|HUD|Turn signals|HUD|Layout|Rail|Quick button|About|Gear tones|Charging|Sprint|Blind spot|Cameras".split("\\|");
+    static final String[] NAMES = "Sources|Over-limit|Sign|Edge|Chime|HUD|Look|Screen|HUD|Turn signals|HUD|Layout|Rail|Quick button|About|Gear tones|Charging|Sprint|Blind spot|Cameras|Maps".split("\\|");
     /** What each page is stored and named under: its feature, a slash and its name (SS2). */
     static final String[] KEYS = ("Speed limit/Sources|Speed limit/Over-limit|Speed limit/Sign|Speed limit/Edge|Speed limit/Chime|Speed limit/HUD|"
-            + "Power bar/Look|Power bar/Screen|Power bar/HUD|Turn signals/Turn signals|Display/HUD|Display/Layout|Display/Rail|Display/Quick button|App/About|Gear tones/Gear tones|Charging/Charging|Sprint/Sprint|Blind spot/Blind spot|Speed limit/Cameras").split("\\|");
+            + "Power bar/Look|Power bar/Screen|Power bar/HUD|Turn signals/Turn signals|Display/HUD|Display/Layout|Display/Rail|Display/Quick button|App/About|Gear tones/Gear tones|Charging/Charging|Sprint/Sprint|Blind spot/Blind spot|Speed limit/Cameras|Speed limit/Maps").split("\\|");
 
     /** The name the one look page had before it was split; a stored open page with it opens Sign (S124c). */
     static final String OLD_LOOK_PAGE = "Visual warning";
@@ -73,7 +75,7 @@ final class SettingsPages {
      * home screen's cards are the way in. Split into two arrays so no array literal exceeds 8 elements (S55).
      */
     private static final Feature[] FIRST_FEATURES = {
-        new Feature("Speed limit", Icons.FEATURE_SIGN, new int[] {SOURCES, OVER, SIGN, EDGE, CHIME, SPEED_HUD, CAMERAS}),
+        new Feature("Speed limit", Icons.FEATURE_SIGN, new int[] {SOURCES, OVER, SIGN, EDGE, CHIME, SPEED_HUD, CAMERAS, MAPS}),
         new Feature("Power bar", Icons.FEATURE_HUD, new int[] {POWER_LOOK, POWER_SCREEN, POWER_HUD}),
         new Feature("Turn signals", Icons.FEATURE_HUD, new int[] {TURN}),
         new Feature("Blind spot", Icons.FEATURE_BSM, new int[] {BLIND_SPOT}),
@@ -242,9 +244,18 @@ final class SettingsPages {
         return serviceClasses.contains(WATCH_SERVICE);
     }
 
-    /** The Power bar card's status line: the bar on the centre screen and on the HUD. */
-    static String powerStatus(boolean centre, boolean hud) {
-        return "Centre screen " + (centre ? "on" : "off") + " · HUD " + (hud ? "on" : "off");
+    /** The Power bar card's status line: the selected styles on the centre screen and on the HUD. */
+    static String powerStatus(int screenLook, int hudLook) {
+        int max = Theme.POWER_LOOK_NAMES.length - 1;
+        String screen = Theme.POWER_LOOK_NAMES[Math.max(0, Math.min(max, screenLook))];
+        String hud = Theme.POWER_LOOK_NAMES[Math.max(0, Math.min(max, hudLook))];
+        return "Screen: " + screen + " · HUD: " + hud;
+    }
+
+    /** The Turn signals card's status line: the selected HUD signal style. */
+    static String signalStatus(int look) {
+        int max = Theme.SIGNAL_LOOK_NAMES.length - 1;
+        return "HUD: " + Theme.SIGNAL_LOOK_NAMES[Math.max(0, Math.min(max, look))];
     }
 
     /** The HUD card's status line (idea 15). */
@@ -252,9 +263,9 @@ final class SettingsPages {
         return "Sign " + (on ? "on" : "off") + " · " + sizePct + " % · X " + xPct + " % · Y " + yPct + " %";
     }
 
-    /** The HUD card's live mode status line: Dynamic view on/off and Navigation on/off. */
+    /** The HUD card's live mode status line: Dynamic view on/off and Navigation view on/off. */
     static String hudModeStatus(boolean dynamicOn, boolean navOn) {
-        return "Dynamic view " + (dynamicOn ? "on" : "off") + " · Navigation " + (navOn ? "on" : "off");
+        return "Dynamic view " + (dynamicOn ? "on" : "off") + " · Navigation view " + (navOn ? "on" : "off");
     }
 
     /**

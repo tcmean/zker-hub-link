@@ -751,7 +751,7 @@ public final class DoubleBlinkTests {
 
     static void k34() throws Exception {
         String manifest = new String(Files.readAllBytes(probeDir.resolve("AndroidManifest.xml")), java.nio.charset.StandardCharsets.UTF_8);
-        eq(7, SourcePins.count(manifest, "<uses-permission"), "the permissions");
+        eq(9, SourcePins.count(manifest, "<uses-permission"), "the permissions");
         check(!manifest.contains("WAKE_LOCK"), "no wake lock");
         for (String cls : new String[] {"DoubleBlink"}) {
             String s = pins().flat(cls);

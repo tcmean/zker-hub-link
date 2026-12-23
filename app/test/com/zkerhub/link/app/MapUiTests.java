@@ -937,8 +937,8 @@ public final class MapUiTests {
             eq(Double.parseDouble(m.group(i + 1)), MapBackground.COARSE_BOX[i]);
         }
         // A missing or bad file leaves the page working without a background
-        String file2 = code("MapFile");
-        check(file2.contains("return background;") && file2.contains("background = null;"), "the loader gives null on failure");
+        String cache = code("MapCache");
+        check(cache.contains("MapBackground.load(") && cache.contains("return null;"), "the loader gives null on failure");
         check(code("MapView").contains("backdrop != null ? Theme.mapSea : Theme.mapBg") && flat(code("MapView")).contains("if(backdrop!=null){drawBackdrop("), "no background, the plain map");
     }
 
@@ -1089,7 +1089,10 @@ public final class MapUiTests {
                 longDiff = Math.abs(len - 2000);
                 longRec = r;
             }
-            if (len >= 4 && len < shortLen && map.stretchOf(r) >= 0 && map.stretchRecords(map.stretchOf(r)).length == 1) {
+            // A tap lists the nearest MAP_CANDIDATES only, so the short one is taken where fewer roads than that lie within 250 m: every
+            // road nearer to a finger 125 m off it than it is itself is one of those
+            if (len >= 4 && len < shortLen && map.stretchOf(r) >= 0 && map.stretchRecords(map.stretchOf(r)).length == 1
+                    && map.near(map.latOf(r, map.nodesOf(r) / 2) * 1e-6, map.lonOf(r, map.nodesOf(r) / 2) * 1e-6, 250, Theme.MAP_CANDIDATES).length < Theme.MAP_CANDIDATES) {
                 shortLen = len;
                 shortRec = r;
             }

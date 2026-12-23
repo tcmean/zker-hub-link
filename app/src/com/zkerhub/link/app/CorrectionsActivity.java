@@ -1,12 +1,18 @@
 package com.zkerhub.link.app;
 
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.os.Bundle;
+import android.os.Debug;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -41,11 +47,16 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
     private static final String[] TABS = {"Map", "Edits", "Search"};
     private static final float[] NO_LINES = new float[0];
     private static final String STATE = "tab and map view";
+    private static final String UNDO_OVER = "undo time over";
 
     private AppPrefs prefs;
     private EditStore edits;
     private OsmLimits map;
     private MapGeometry geometry;
+    private String viewingPackId;
+    private List<PackMeta> installedPacks = new ArrayList<>();
+    private TextView regionButton;
+    private RegionDropMenu regionMenu;
     /** The load failed for want of memory, not because the file is damaged. */
     private volatile boolean outOfMemory;
     private Corrections corrections;
@@ -74,11 +85,54 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
     private boolean addingCamera;
     private EditsList list;
     private CameraEditsList camEdits;
+    /** Whether each edit still works: held here, so a new day or night keeps the answers. */
+    private final EditHealth.Checker health = new EditHealth.Checker(new EditHealth.Checker.Threads() {
+        @Override
+        public void background(Runnable r) {
+            new Thread(r).start();
+        }
+
+        @Override
+        public void main(Runnable r) {
+            runOnUiThread(r);
+        }
+    });
+    /** {@link EditHealth#stamp} of the shown pack, to tell when it was replaced. */
+    private String shownStamp = "";
+    /** The latest load asked for: an earlier one that ends late is dropped. */
+    private int loadTurn;
+    /** A map is being read for this screen. */
+    private boolean reading;
+    private final MapCache.Listener mapListener = new MapCache.Listener() {
+        @Override
+        public void onPackChanged(PackMeta meta, OsmLimits limits, CameraFile cameras) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    mapsChanged();
+                }
+            });
+        }
+    };
     private LinearLayout editsSplit;
     private SearchPanel search;
     private LinearLayout content;
     private LinearLayout tabs;
     private LinearLayout undoBar;
+    private final UndoShow undoShow = new UndoShow(new Anim.Delay() {
+        @Override
+        public long ms() {
+            return Theme.TOAST_MS;
+        }
+    }, new Runnable() {
+        @Override
+        public void run() {
+            if (!closed && undoBar != null) {
+                undoBar.setVisibility(View.GONE);
+            }
+        }
+    }, Anim.poster());
+    private SharedPreferences.OnSharedPreferenceChangeListener camPrefsListener;
     private LinearLayout notice;
     private TextView noticeText;
     private TextView restore;
@@ -86,6 +140,7 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
     private TextView undoText;
     private int tab;
     private boolean night;
+    private int opacity;
     private float createDensity;
     private int createDensityDpi;
     private float builtDensity;
@@ -119,6 +174,7 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
         });
         here.setApprox(ApproxLocation.cached(this));
         kept = saved == null ? null : saved.getDoubleArray(STATE);
+        undoShow.keepOver(saved != null && saved.getBoolean(UNDO_OVER));
         tab = Recreate.tab(kept, TABS.length);
         if (saved == null && pendingTab >= 0 && pendingTab < TABS.length) {
             tab = pendingTab;
@@ -126,23 +182,113 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
         pendingTab = -1;
         edits = EditStore.open(getFilesDir());
         edits.load();
+        installedPacks = MapCache.choosable(this);
+        viewingPackId = MapCache.activeId(this);
         cameraFile = CameraData.load(this);
         build();
         showTab(tab);
+        loadRegion(viewingPackId);
+        MapCache.addListener(mapListener);
+    }
+
+    /** A map was installed, updated, removed, switched off or switched to (R24). */
+    private void mapsChanged() {
+        if (closed) {
+            return;
+        }
+        installedPacks = MapCache.choosable(this);
+        updateRegionButton();
+        health.invalidate();
+        if (installedPacks.isEmpty() && corrections != null) {
+            loadRegion(null);
+            return;
+        }
+        String to = EditHealth.toShow(corrections != null, reading, viewingPackId, shownStamp, installedPacks, MapCache.activeId(this));
+        if (to != null) {
+            loadRegion(to);
+        } else if (corrections != null) {
+            checkEdits();
+            list.refresh();
+        }
+    }
+
+    private void checkEdits() {
+        final String shownId = viewingPackId;
+        final Context app = this;
+        final PackStore store = PackStore.open(getFilesDir());
+        final PackMeta bundled = MapCache.bundledMeta(this);
+        health.check(map, String.valueOf(shownId), edits.all(), new EditHealth.Others() {
+            @Override
+            public List<EditHealth.Source> list() {
+                return EditHealth.sources(store, shownId, bundled, new EditHealth.Maps() {
+                    @Override
+                    public OsmLimits held(String id) {
+                        return MapCache.held(id);
+                    }
+
+                    @Override
+                    public long limitsBytes(String id) throws IOException {
+                        return MapCache.limitsBytes(app, id);
+                    }
+
+                    @Override
+                    public boolean roomFor(long bytes) {
+                        return PackStore.roomFor(((ActivityManager) getSystemService(Context.ACTIVITY_SERVICE)).getMemoryClass(),
+                                Debug.getRuntimeStat("art.gc.bytes-allocated"), Debug.getRuntimeStat("art.gc.bytes-freed"), bytes);
+                    }
+
+                    @Override
+                    public OsmLimits load(String id) throws IOException {
+                        return MapCache.limitsOf(app, id);
+                    }
+                });
+            }
+        }, new Runnable() {
+            @Override
+            public void run() {
+                if (!closed && list != null) {
+                    list.refresh();
+                }
+            }
+        });
+    }
+
+    @Override
+    public EditHealth.Answer health(EditStore.Edit e) {
+        return health.answer(e, String.valueOf(viewingPackId));
+    }
+
+    private void loadRegion(final String packId) {
+        viewingPackId = packId;
+        final int turn = ++loadTurn;
+        shownStamp = EditHealth.stamp(findInstalledPack(packId));
+        health.invalidate();
+        map = null;
+        geometry = null;
+        corrections = null;
+        backdrop = null;
+        mapTab = null;
+        loadNote = MapLayout.loading(installedPacks, packId);
+        outOfMemory = false;
+        reading = true;
+        updateRegionButton();
+        showTab(tab);
+        final boolean listed = MapLayout.opens(installedPacks, packId);
         MapGeometry.loadAsync(new MapGeometry.Source() {
             @Override
             public OsmLimits open() {
-                return MapFile.load(CorrectionsActivity.this);
+                MapCache.LoadedPack loaded = listed ? MapCache.loadPack(CorrectionsActivity.this, packId) : null;
+                cameraFile = loaded == null ? null : loaded.cameras;
+                return loaded == null ? null : loaded.limits;
             }
         }, new MapGeometry.Outcome() {
             @Override
             public void ready(final OsmLimits loaded, final MapGeometry built, final int status) {
                 outOfMemory = status == MapGeometry.MEMORY;
-                // The background is made here, on the load thread, once; a map without one still works
                 BackgroundPaths made = null;
                 if (built != null) {
                     try {
-                        MapBackground bg = MapFile.loadBackground(CorrectionsActivity.this, built);
+                        MapBackground bg = MapFile.loadBackground(CorrectionsActivity.this, packId, built);
                         made = bg == null ? null : new BackgroundPaths(bg);
                     } catch (OutOfMemoryError e) {
                         made = null;
@@ -152,7 +298,8 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        if (!closed) {
+                        if (!closed && turn == loadTurn) {
+                            reading = false;
                             backdrop = paths;
                             loaded(loaded, built);
                         }
@@ -162,9 +309,48 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
         });
     }
 
+    private void updateRegionButton() {
+        if (regionButton == null) {
+            return;
+        }
+        if (installedPacks.size() <= 1) {
+            regionButton.setVisibility(View.GONE);
+            return;
+        }
+        String label = "Map";
+        for (PackMeta p : installedPacks) {
+            if (p.id.equals(viewingPackId)) {
+                label = p.name;
+                break;
+            }
+        }
+        regionButton.setText(label + " ▾");
+        regionButton.setVisibility(View.VISIBLE);
+    }
+
+    private void toggleRegionMenu() {
+        installedPacks = MapCache.choosable(this);
+        if (installedPacks.size() <= 1 || regionMenu == null) {
+            return;
+        }
+        if (regionMenu.isOpen()) {
+            regionMenu.close();
+            return;
+        }
+        regionMenu.open(regionButton, installedPacks, viewingPackId, new RegionDropMenu.Pick() {
+            @Override
+            public void onPick(PackMeta p) {
+                if (!p.id.equals(viewingPackId)) {
+                    loadRegion(p.id);
+                }
+            }
+        });
+    }
+
     private void applyTheme() {
         Options o = prefs.options();
         night = Theme.nightFor(o.theme, getResources().getConfiguration().uiMode);
+        opacity = o.opacity;
         Theme.apply(night, o.opacity);
     }
 
@@ -177,10 +363,23 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
             geometry = g;
             corrections = new Corrections(m, edits);
             assemble();
+            checkEdits();
             putBack();
             showMe();
         }
         showTab(tab);
+    }
+
+    private PackMeta findInstalledPack(String id) {
+        if (id == null) {
+            return null;
+        }
+        for (PackMeta p : installedPacks) {
+            if (id.equals(p.id)) {
+                return p;
+            }
+        }
+        return null;
     }
 
     /** The dot and the Centre on me button follow the live GPS fix, or fall back to the approximate car location with a glowing estimate circle when underground. */
@@ -198,7 +397,10 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
                 } else {
                     mapView.setMeApprox(mx, my, f.accuracyM);
                 }
-                mapView.focusMeOnce(mx, my);
+                PackMeta viewing = findInstalledPack(viewingPackId);
+                if (viewing == null || viewing.inBounds(f.lat, f.lon)) {
+                    mapView.focusMeOnce(mx, my);
+                }
             }
         }
         if (centre != null) {
@@ -286,7 +488,9 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
         // The card: a Limits / Coverage switch on top (48 dp to touch), the entries under it
         legendCard = Ui.column(this);
         legendCard.setBackground(Ui.edged(this, Theme.mapLegendBg));
+        int notePad = Ui.dp(this, Theme.TARGET_GAP_DP);
         LinearLayout choose = Ui.row(this);
+        choose.setPadding(notePad, notePad, notePad, 0);
         limitsSwitch = MapUi.button(this, "Limits", false, Theme.MAP_SEGMENT_MIN_W_DP, Theme.MAP_VISUAL_DP, new Runnable() {
             @Override
             public void run() {
@@ -304,7 +508,6 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
         legendCard.addView(choose);
         legendCard.addView(legend);
         camLegendNote = Ui.text(this, "→ Arrow = direction of travel", false, true);
-        int notePad = Ui.dp(this, Theme.TARGET_GAP_DP);
         camLegendNote.setPadding(notePad, 0, notePad, notePad);
         camLegendNote.setVisibility(camerasShown ? View.VISIBLE : View.GONE);
         legendCard.addView(camLegendNote);
@@ -407,6 +610,24 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
         TextView title = Ui.title(this, "Map and corrections");
         title.setPadding(Ui.dp(this, Theme.TARGET_GAP_DP), 0, 0, 0);
         top.addView(title, new LinearLayout.LayoutParams(0, Theme.WINDOW_WRAP, 1));
+        regionButton = MapUi.button(this, "", false, Theme.MAP_SEGMENT_MIN_W_DP, Theme.MAP_VISUAL_DP, new Runnable() {
+            @Override
+            public void run() {
+                toggleRegionMenu();
+            }
+        });
+        top.addView(regionButton, Ui.wrap(this, false));
+        updateRegionButton();
+        TextView mapSettingsBtn = MapUi.button(this, "Settings", false, Theme.MAP_SEGMENT_MIN_W_DP, Theme.MAP_VISUAL_DP, new Runnable() {
+            @Override
+            public void run() {
+                prefs.setSettingsPage(SettingsPages.MAPS);
+                startActivity(new Intent(CorrectionsActivity.this, SettingsActivity.class));
+            }
+        });
+        LinearLayout.LayoutParams msAt = Ui.wrap(this, false);
+        msAt.leftMargin = Ui.dp(this, Theme.TARGET_GAP_DP);
+        top.addView(mapSettingsBtn, msAt);
         tabs = Ui.row(this);
         for (int i = 0; i < TABS.length; i++) {
             final int t = i;
@@ -417,6 +638,7 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
                 }
             }), Ui.wrap(this, false));
         }
+        tabs.setPadding(Ui.dp(this, Theme.TARGET_GAP_DP), 0, 0, 0);
         top.addView(tabs);
         root.addView(top);
 
@@ -462,7 +684,11 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
             }
         }));
         root.addView(undoBar, Ui.below(this, -1));
-        setContentView(root);
+        FrameLayout outer = new FrameLayout(this);
+        outer.addView(root, new FrameLayout.LayoutParams(-1, -1));
+        regionMenu = new RegionDropMenu(this);
+        outer.addView(regionMenu.view(), new FrameLayout.LayoutParams(-1, -1));
+        setContentView(outer);
         refreshNotice();
         refreshUndo();
     }
@@ -479,11 +705,15 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
         }
         content.removeAllViews();
         if (corrections == null) {
-            content.addView(Ui.text(this, loadNote, false, true));
+            // At the top of the map area, centred (R64)
+            LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(Theme.WINDOW_WRAP, Theme.WINDOW_WRAP);
+            at.gravity = Theme.GRAVITY_CENTER_HORIZONTAL;
+            at.topMargin = Ui.dp(this, Theme.MAP_OVERLAY_GAP_DP);
+            content.addView(Ui.text(this, loadNote, false, true), at);
         } else if (tab == MAP) {
             content.addView(mapTab, new LinearLayout.LayoutParams(-1, -1));
         } else if (tab == EDITS) {
-            list.refresh();
+            list.opened();
             camEdits.refresh();
             content.addView(editsSplit, new LinearLayout.LayoutParams(-1, -1));
         } else {
@@ -541,7 +771,11 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
     }
 
     private void refreshUndo() {
-        undoBar.setVisibility(edits.canUndo() ? View.VISIBLE : View.GONE);
+        if (regionMenu != null) {
+            regionMenu.close();
+        }
+        boolean show = undoShow.show(edits.canUndo());
+        undoBar.setVisibility(show ? View.VISIBLE : View.GONE);
         undoText.setText(Ui.label(edits.undoText()));
     }
 
@@ -553,13 +787,15 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
         mapView.setEdited(geometry.segmentsOf(records));
     }
 
-    /** Reloads built-in + user cameras into the map layer. */
+    /** Reloads built-in + user cameras into the map layer and edits list. */
     private void refreshCameras() {
-        if (geometry == null || mapView == null) {
-            return;
+        if (geometry != null && mapView != null) {
+            mapCameras = MapCameraPlacement.collect(cameraFile, prefs.camUsers(), prefs.camMuted(), geometry);
+            mapView.setCameras(mapCameras);
         }
-        mapCameras = MapCameraPlacement.collect(cameraFile, prefs.camUsers(), prefs.camMuted(), geometry);
-        mapView.setCameras(mapCameras);
+        if (camEdits != null) {
+            camEdits.refresh();
+        }
     }
 
     private void toggleCamerasShown() {
@@ -717,10 +953,12 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
             prefs.editsChanged();
         }
         refreshNotice();
+        undoShow.changed();
         refreshUndo();
         if (corrections != null) {
             refreshEdited();
             editor.refresh();
+            checkEdits();
             list.refresh();
             search.refresh();
         }
@@ -752,6 +990,12 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
         return MetricsLog.scaleDiffers(builtDensity, builtFont, m.density, getResources().getConfiguration().fontScale);
     }
 
+    /** The appearance was changed in Settings, over this screen: no configuration change says so. */
+    private boolean appearanceDiffers() {
+        Options o = prefs.options();
+        return Theme.nightFor(o.theme, getResources().getConfiguration().uiMode) != night || o.opacity != opacity;
+    }
+
     @Override
     public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
@@ -774,13 +1018,15 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
     /**
      * Day or night changed (M5): no recreate and no reading again. The colours are set, the views are made again from the map, the
      * geometry and the background that are already loaded, and what the owner had is put back: the view, the stretch picked (by
-     * stretch, not by record number), the limit chosen but not saved, the Coverage view and the tab.
+     * stretch, not by record number), the limit chosen but not saved, the camera sheet, the search text, the Coverage view and the tab.
      */
     private void retheme() {
         MapViewport v = mapView == null ? null : mapView.viewport();
         double[] view = v == null ? null : new double[] {v.centreX(), v.centreY(), v.scale()};
         Corrections.Stretch pick = selectedStretch;
         int chosen = editor == null ? 0 : editor.pendingValue();
+        CameraMapPanel sheet = cameraEditor;
+        String query = search == null ? "" : search.query();
         if (mapView != null) {
             mapView.stopMotion();
         }
@@ -795,6 +1041,13 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
                 editor.show(Collections.singletonList(pick), "");
                 editor.restorePending(chosen);
             }
+            cameraEditor.takeOver(sheet);
+            if (addingCamera) {
+                addCamButton.setText("Tap road…");
+            }
+            if (!query.isEmpty()) {
+                search.setQuery(query);
+            }
             showMe();
         }
         showTab(tab);
@@ -803,6 +1056,7 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
+        out.putBoolean(UNDO_OVER, undoShow.over());
         if (mapView == null) {
             // Recreated again before the map was loaded: what was kept stays kept
             out.putDoubleArray(STATE, kept != null ? kept : Recreate.map(tab, 0, 0, 0, -1));
@@ -823,9 +1077,24 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
         super.onResume();
         AppStart.resumed(this, null);
         resumed = true;
-        if (builtMetricsDiffer()) {
+        undoShow.resume();
+        refreshUndo();
+        if (appearanceDiffers() || builtMetricsDiffer()) {
             retheme();
         }
+        if (camPrefsListener == null) {
+            camPrefsListener = new SharedPreferences.OnSharedPreferenceChangeListener() {
+                @Override
+                public void onSharedPreferenceChanged(SharedPreferences sp, String key) {
+                    if (SettingsCodec.CAM_USER_LIST.equals(key) || SettingsCodec.CAM_MUTED.equals(key)) {
+                        refreshCameras();
+                    }
+                }
+            };
+        }
+        prefs.listen(camPrefsListener);
+        installedPacks = MapCache.choosable(this);
+        updateRegionButton();
         refreshCameras();
         syncPosition();
     }
@@ -833,6 +1102,13 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
     @Override
     protected void onPause() {
         resumed = false;
+        if (camPrefsListener != null) {
+            prefs.unlisten(camPrefsListener);
+        }
+        undoShow.pause();
+        if (regionMenu != null) {
+            regionMenu.close();
+        }
         if (mapView != null) {
             mapView.stopMotion();
         }
@@ -849,6 +1125,12 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
     @Override
     protected void onDestroy() {
         closed = true;
+        MapCache.removeListener(mapListener);
+        health.invalidate();
+        undoShow.pause();
+        if (regionMenu != null) {
+            regionMenu.close();
+        }
         super.onDestroy();
     }
 }

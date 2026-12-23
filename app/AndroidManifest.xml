@@ -8,10 +8,12 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <!-- Lets the app see every package, to list the system apps and their services (names only; nothing is started or queried). -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
-    <!-- Speed-limit app part only (com.zkerhub.link.app): own position, overlay on the screen and HUD. INTERNET is off until stage A5 (DECISIONS S43). -->
+    <!-- Speed-limit app part only (com.zkerhub.link.app): own position, overlay on the screen and HUD, user-initiated GitHub map/APK downloads. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <queries>
@@ -51,5 +53,7 @@
         <service android:name="com.zkerhub.link.app.DriveService" android:exported="false" android:foregroundServiceType="location" />
         <!-- The charging tracker (DECISIONS C2, C5, C6): private, no filter, no type and so no extra permission. -->
         <service android:name="com.zkerhub.link.app.ChargeService" android:exported="false" />
+        <!-- Read-only provider exposing strictly the SHA-256-verified update.apk to the system package installer. -->
+        <provider android:name="com.zkerhub.link.app.ApkFileProvider" android:authorities="com.zkerhub.link.update" android:exported="false" android:grantUriPermissions="true" />
     </application>
 </manifest>
