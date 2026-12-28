@@ -106,9 +106,10 @@ final class CameraEngine {
 
     /** Hot-swaps the active region's speed-camera dataset when switching or updating map packs. */
     void setFile(CameraFile next) {
-        ahead.setFile(next);
-        state = CameraState.NONE;
-        hudState = CameraState.NONE;
+        if (ahead.setFile(next)) {
+            state = CameraState.NONE;
+            hudState = CameraState.NONE;
+        }
     }
 
     /** Records a GPS fix and updates the camera-ahead window. */

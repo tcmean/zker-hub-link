@@ -1,6 +1,7 @@
 package com.zkerhub.link.app;
 
 import android.content.Context;
+import android.graphics.Typeface;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -9,7 +10,7 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * The What's new page (S139): one card per version, newest first, under New, Changed and Fixed, from the bundled changelog
+ * The What's new page (S139): one card per version, newest first, its summary and then under New, Changed and Fixed, from the bundled changelog
  * only. After an update it lists the versions since the last seen one and its button is Done; from About it lists every
  * version and its button is Close. Every card is one width, the room the page has or WN_CARD_MAX_DP,
  * whichever is less, centred (W1), and the list scrolls.
@@ -79,6 +80,11 @@ final class WhatsNewView {
         LinearLayout card = Ui.card(c);
         TextView head = Ui.title(c, e.version + (e.version.equals(installed) ? "  · Installed" : ""));
         card.addView(head);
+        if (e.summary != null) {
+            TextView brief = Ui.text(c, e.summary, false, false);
+            brief.setTypeface(Typeface.DEFAULT_BOLD);
+            card.addView(brief, Ui.below(c, -1));
+        }
         int[] colours = {Theme.stateOk, Theme.accent, Theme.warnInk};
         for (int g = 0; g < Changelog.GROUPS.length; g++) {
             List<String> lines = e.lines.get(g);

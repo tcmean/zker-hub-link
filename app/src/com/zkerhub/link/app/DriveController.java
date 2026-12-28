@@ -75,6 +75,8 @@ final class DriveController implements CarInputs.Sink {
     /** The speed is over the limit by the rest's own predicate, from the last {@link #rest}. */
     private boolean overNow;
     /** Optional speed-camera alert engine (A6); null when no camera file or user cameras are attached. */
+    /** The first map of the drive is still being read. */
+    private boolean reading;
     private CameraEngine cameras;
 
     /** One place's roll: the number it showed at the last refresh, its mark, the roll playing (as it began) with its start, and the gate's key when it began. */
@@ -259,6 +261,10 @@ final class DriveController implements CarInputs.Sink {
     }
 
     /** Hot-swaps the active region's OSM speed-limit dataset when switching or updating map packs. */
+    void reading(boolean now) {
+        reading = now;
+    }
+
     void setMap(OsmLimits next) {
         this.osm = next;
         this.osmResult = null;
@@ -511,7 +517,10 @@ final class DriveController implements CarInputs.Sink {
         }
         int osmShown = NONE;
         if (osm == null) {
-            s.osmText = "Map error";
+            // While the first map is read the line stays as it is with no limit yet (R66)
+            if (!reading) {
+                s.osmText = "Map error";
+            }
         } else if (osmStamp != NONE && now - osmStamp <= settings.limitStaleMs) {
             osmShown = osmLimit;
             s.osmText = String.valueOf(osmLimit);

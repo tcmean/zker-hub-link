@@ -30,7 +30,6 @@ public final class OsmLimits {
     private static final int FLAG_UNTAGGED = 2;
     /** Added to the oneway byte of a Malaysian record. */
     private static final int MALAYSIA = 4;
-    private static final int MAX_LIMIT_KMH = 150;
     private static final double M_PER_DEG = 111195;
     private static final double TIE_M = 10;
     private static final double ALIGNED_DEG = 45;
@@ -179,9 +178,6 @@ public final class OsmLimits {
                 throw new IOException("truncated limits file");
             }
             recWay[r] = id;
-            if ((b[pos[0]] & 0xff) > MAX_LIMIT_KMH) {
-                throw new IOException("limits limit above " + MAX_LIMIT_KMH + " in record " + r);
-            }
             recLimit[r] = b[pos[0]++];
             int flag = b[pos[0]++] & 0xff;
             if ((flag & 3) == 3 || flag > MALAYSIA + 2) {

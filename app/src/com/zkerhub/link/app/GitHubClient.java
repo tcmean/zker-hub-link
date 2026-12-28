@@ -35,7 +35,7 @@ final class GitHubClient {
             "https://github.com/tcmean/zker-hub-link-maps/releases/download/maps-v1/manifest.json";
     /** GitHub Releases API URL for in-app APK update checks. */
     static final String RELEASES_URL =
-            "https://api.github.com/repos/tcmean/zker-hub-link/releases?per_page=10";
+            "https://api.github.com/repos/tcmean/zker-hub-link/releases?per_page=30";
 
     /** Only these GitHub hosts may be contacted (including release asset redirect targets). */
     private static final Set<String> ALLOWED_HOSTS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(

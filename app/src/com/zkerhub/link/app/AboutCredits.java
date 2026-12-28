@@ -42,8 +42,8 @@ final class AboutCredits {
             + "are under the ODbL 1.0 for OpenStreetMap parts, and the Singapore Open Data Licence 1.0 for data.gov.sg parts.";
 
     static final String[] SODL = {
-        sodl("Location of Speed Cameras in Singapore", "5 November 2026", "Singapore Police Force"),
-        sodl("Singapore Police Force Mobile Speed Cameras", "5 November 2026", "Singapore Police Force"),
+        sodl("Location of Speed Cameras in Singapore", "22 December 2026", "Singapore Police Force"),
+        sodl("Singapore Police Force Mobile Speed Cameras", "22 December 2026", "Singapore Police Force"),
         sodl("LTA School Zone", "2026", "Land Transport Authority"),
     };
 
@@ -66,7 +66,10 @@ final class AboutCredits {
             + "AndyShaman/BYDMate, PolyForm Noncommercial 1.0.0, https://github.com/AndyShaman/BYDMate - the description of the Amap navigation broadcast." + "\n"
             + "mrmees/open-android-auto, no licence stated, https://github.com/mrmees/open-android-auto - what a phone sends a car over Android Auto." + "\n"
             + "maxim-saplin/ynavi-zee, no licence stated, https://github.com/maxim-saplin/ynavi-zee - cluster and HUD projection through the Car App Library." + "\n"
-            + "Michael Wilson (ZEEKR 7X Australia Facebook group) - Australian map preparation pipeline using Geofabrik extracts and osmium-tool.";
+            + "Michael Wilson (ZEEKR 7X Australia Facebook group) - Australian map preparation pipeline using Geofabrik extracts and osmium-tool." + "\n"
+            + "Community feedback and ideas" + "\n"
+            + "Members of the Zeekr 7X SG WhatsApp group" + "\n"
+            + "Members of Zeekr Owners Community Malaysia (ZOCM)";
 
     /** The short data credit under the hub and on the camera page: OSM with its licence link, and the three data.gov.sg datasets. */
     static final String SHORT = OSM + "\n"

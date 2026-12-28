@@ -1089,7 +1089,10 @@ public final class MapUiTests {
                 longDiff = Math.abs(len - 2000);
                 longRec = r;
             }
-            if (len >= 4 && len < shortLen && map.stretchOf(r) >= 0 && map.stretchRecords(map.stretchOf(r)).length == 1) {
+            // A tap lists the nearest MAP_CANDIDATES only, so the short one is taken where fewer roads than that lie within 250 m: every
+            // road nearer to a finger 125 m off it than it is itself is one of those
+            if (len >= 4 && len < shortLen && map.stretchOf(r) >= 0 && map.stretchRecords(map.stretchOf(r)).length == 1
+                    && map.near(map.latOf(r, map.nodesOf(r) / 2) * 1e-6, map.lonOf(r, map.nodesOf(r) / 2) * 1e-6, 250, Theme.MAP_CANDIDATES).length < Theme.MAP_CANDIDATES) {
                 shortLen = len;
                 shortRec = r;
             }

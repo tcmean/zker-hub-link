@@ -393,7 +393,8 @@ public final class LayoutFreeTests {
         int canvas = page.indexOf("left.addView(canvas");
         int tools = page.indexOf("tools.addView(Ui.button(context,\"Alignallmodes\"");
         int inset = page.indexOf("insetLine=Ui.text(");
-        check(canvas > 0 && tools > canvas && inset > canvas, "the canvas, tool column and inset readout are in the top row");
+        check(canvas > 0 && tools > canvas, "the canvas and the tool column are in the top row");
+        check(inset > 0 && inset < canvas && page.indexOf("above.addView(insetLine,") > inset, "the inset readout is in the line above the canvas (R84)");
         check(page.contains("topRow.addView(tools"), "the tool column sits beside the canvas in the top row");
         check(Theme.LAYOUT_STANDARD_NOTE.equals("Dynamic view off"), "the note's words");
     }

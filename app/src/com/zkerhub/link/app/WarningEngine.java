@@ -16,7 +16,7 @@ final class WarningEngine {
     static final long GPS_STALE_MS = 3000;
     static final int MAX_SPEED = 300;
     static final int MIN_LIMIT = 5;
-    static final int MAX_LIMIT = 150;
+    static final int MAX_LIMIT = 255;
     private static final long NONE = Long.MIN_VALUE;
 
     private Settings settings;

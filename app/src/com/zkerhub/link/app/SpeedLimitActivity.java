@@ -38,8 +38,10 @@ public final class SpeedLimitActivity extends Activity {
     private boolean watchOn;
     private TextView hudStatus;
     private TextView powerStatus;
+    private TextView signalStatus;
     private TextView note;
     private TextView location;
+    private TextView besideAllow;
     /** The Gear tones card (U27): the tone summary (tap to open the page) and the switch; the Charging card's line (charge-tracker C4). */
     private TextView gearLine;
     private TextView chargeLine;
@@ -539,7 +541,7 @@ public final class SpeedLimitActivity extends Activity {
         startActivity(new Intent().setClassName(this, SettingsPages.READINGS_SCREEN));
     }
 
-    /** The Speed limit card (U27b): four switches in two rows (Screen, HUD, Visual, Chime), the line that says the warning is off, the map, and at the card's bottom the location line, or Allow location with its note. */
+    /** The Speed limit card (U27b): four switches in two rows (Screen, HUD, Visual, Chime), the line that says the warning is off, the map, and at the card's bottom the permissions line, or Allow location with its note. */
     private void speedCard(LinearLayout card) {
         screenSwitch = new SwitchView(this);
         hudSwitch = new SwitchView(this);
@@ -584,7 +586,8 @@ public final class SpeedLimitActivity extends Activity {
                 allowTapped();
             }
         });
-        allowRow.addView(Ui.text(this, "Location not allowed", false, true), Ui.wrap(this, true));
+        besideAllow = Ui.text(this, "", false, true);
+        allowRow.addView(besideAllow, Ui.wrap(this, true));
     }
 
     /** One switch pill (U27b): its label left, the switch right, a tap anywhere flips it. */
@@ -760,12 +763,12 @@ public final class SpeedLimitActivity extends Activity {
         });
     }
 
-    /** The Turn signals card: the signals on the HUD as a switch, what they do. */
+    /** The Turn signals card: the signals on the HUD as a switch, and the selected signal style. */
     private void turnCard(LinearLayout card, int page) {
         signalsSwitch = new SwitchView(this);
         buttons(card).addView(Ui.switchRow(this, "HUD", signalsSwitch, flip(SettingsCodec.HUD_SIGNALS)));
         card.addView(Ui.fill(this), Ui.fillAt());
-        label(card, "Left and right, on the HUD while driving", false, true);
+        signalStatus = label(card, "", false, true);
     }
 
     /** The Blind spot card (hud-bsm): the HUD switch and a live summary line (a tap opens the Blind spot tab); the settings icon is the head's. */
@@ -832,6 +835,11 @@ public final class SpeedLimitActivity extends Activity {
                 startActivity(new Intent(SpeedLimitActivity.this, SettingsActivity.class));
             }
         };
+    }
+
+    /** From the permission alone (R75): no connection is checked. Asked of a Context, as the class gate allows it. */
+    private static boolean internetAllowed(android.content.Context context) {
+        return context.checkSelfPermission("android.permission.INTERNET") == android.content.pm.PackageManager.PERMISSION_GRANTED;
     }
 
     /** Shows {@code s} in {@code t} only when it differs, so a page at rest never asks for a layout pass (H14). */
@@ -1088,8 +1096,11 @@ public final class SpeedLimitActivity extends Activity {
         showSprint();
         centreSwitch.set(centreShown());
         powerHudSwitch.set(settingOn(SettingsCodec.POWER_HUD));
-        show(powerStatus, SettingsPages.powerStatus(centreShown(), settingOn(SettingsCodec.POWER_HUD)));
+        java.util.Map<String, Object> snap = prefs.snapshot();
+        PowerBar.Look pLook = PowerBar.look(snap);
+        show(powerStatus, SettingsPages.powerStatus(pLook.screenLook, pLook.hudLook));
         signalsSwitch.set(settingOn(SettingsCodec.HUD_SIGNALS));
+        show(signalStatus, SettingsPages.signalStatus(SignalLook.look(snap)));
         HudBsm.Config bsm = prefs.hudBsmConfig();
         bsmSwitch.set(bsm.on);
         show(bsmLine, HudBsm.summary(bsm));
@@ -1108,7 +1119,10 @@ public final class SpeedLimitActivity extends Activity {
         if (location.getVisibility() != locationLine) {
             location.setVisibility(locationLine);
         }
-        show(location, "Location: allowed");
+        boolean internet = internetAllowed(this);
+        String permissions = HomeCards.permissionLine(granted, internet);
+        show(location, permissions);
+        show(besideAllow, permissions);
         if (allowShown == granted) {
             allowShown = !granted;
             allowRow.setVisibility(granted ? android.view.View.GONE : android.view.View.VISIBLE);

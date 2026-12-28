@@ -113,6 +113,20 @@ if [ "$noRelease" -eq 0 ] && gh release view "v$version" --repo "$ghRepo" >/dev/
     fail "the release v$version already exists on $ghRepo."
 fi
 
+# A stable release's notes hold every changelog section newer than the current Latest release, newest first (R12):
+# whoever updates from it has not seen those of the test builds in between
+if [ "$testBuild" -eq 0 ] && [ "$noRelease" -eq 0 ]; then
+    latest="$(gh release view --repo "$ghRepo" --json tagName --jq .tagName)" || latest=''
+    latest="${latest#v}"
+    [[ "$latest" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "the Latest release of $ghRepo cannot be read, so the notes cannot be made."
+    [ "$latest" != "$version" ] && [ "$(printf '%s\n%s\n' "$latest" "$version" | sort -V | head -n 1)" = "$latest" ] \
+        || fail "the Latest release, $latest, is not older than $version."
+    awk -v from="$latest" -v to="$version" '
+        function n(v, p) { split(v, p, "."); return p[1] * 1000000000000 + p[2] * 1000000 + p[3] }
+        /^## / { on = $2 ~ /^[0-9]+\.[0-9]+\.[0-9]+$/ && n($2) > n(from) && n($2) <= n(to) }
+        on' "$repo/app/res/raw/changelog.txt" > "$notes"
+fi
+
 # ---- the dest must be on main; --test also needs a previous export to branch from ----
 destBranch=''
 [ ! -e "$dest/.git" ] || destBranch="$(git -C "$dest" symbolic-ref -q --short HEAD || echo '(detached HEAD)')"
@@ -134,7 +148,7 @@ fi
 message="Zker Hub Link $version"
 branch=main
 pushCmd="git -C $dest push origin main"
-relCmd="gh release create v$version $apk --repo $ghRepo --title \"$message\" --notes-file <changelog $version> --target main"
+relCmd="gh release create v$version $apk --repo $ghRepo --title \"$message\" --notes-file <changelog since the Latest release, up to $version> --target main"
 if [ "$testBuild" -eq 1 ]; then
     branch=beta
     testName="${infoApk%.apk}-test.apk"

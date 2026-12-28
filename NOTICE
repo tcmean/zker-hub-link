@@ -34,10 +34,10 @@ https://github.com/tcmean/zker-hub-link-maps, built from Geofabrik extracts at h
   (c) OpenStreetMap contributors, available under the Open Database Licence, https://www.openstreetmap.org/copyright
 
 data.gov.sg (Singapore Open Data Licence version 1.0, https://data.gov.sg/open-data-licence):
-  Contains information from Location of Speed Cameras in Singapore accessed on 5 November 2026 from data.gov.sg
+  Contains information from Location of Speed Cameras in Singapore accessed on 22 December 2026 from data.gov.sg
   (Singapore Police Force), made available under the terms of the Singapore Open Data Licence version 1.0
   https://data.gov.sg/open-data-licence.
-  Contains information from Singapore Police Force Mobile Speed Cameras accessed on 5 November 2026 from data.gov.sg
+  Contains information from Singapore Police Force Mobile Speed Cameras accessed on 22 December 2026 from data.gov.sg
   (Singapore Police Force), made available under the terms of the Singapore Open Data Licence version 1.0
   https://data.gov.sg/open-data-licence.
   Contains information from LTA School Zone accessed on 2026 from data.gov.sg (Land Transport Authority), made
@@ -79,6 +79,9 @@ facts are used; none of their code is in this app or in this repository.
   Cluster and HUD projection through the Car App Library.
 - Michael Wilson (ZEEKR 7X Australia Facebook group): contributed the Australian map preparation pipeline using
   Geofabrik extracts and osmium-tool, on which the unified multi-region map pack pipeline in tools/maps/ is based.
+- Community feedback and ideas:
+  Members of the Zeekr 7X SG WhatsApp group
+  Members of Zeekr Owners Community Malaysia (ZOCM)
 
 
 Charge card artwork

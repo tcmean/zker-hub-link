@@ -43,6 +43,14 @@ final class Icons {
     private final Path path = new Path();
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
 
+    /** The warning triangle with its mark, filling {@code size} pixels, in the brand stroke. */
+    void warning(Canvas c, float size, int colour) {
+        float unit = prepare(colour, size);
+        for (float[] l : Theme.ICON_WARNING_LINES) {
+            c.drawLine(l[0] * unit, l[1] * unit, l[2] * unit, l[3] * unit, stroke);
+        }
+    }
+
     /** One feature icon at {@code x}, {@code y}, {@code size} pixels a side, in the brand stroke. */
     void feature(Canvas c, int kind, float x, float y, float size, int colour) {
         float unit = prepare(colour, size);

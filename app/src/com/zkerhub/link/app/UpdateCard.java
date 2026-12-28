@@ -21,8 +21,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
 final class UpdateCard {
     private static final String INSTALL_URI = "intent://" + ApkFileProvider.AUTHORITY + "/" + AppUpdater.UPDATE_APK
             + "#Intent;scheme=content;action=android.intent.action.VIEW;type=" + ApkFileProvider.MIME_APK + ";end";
+    /** One per process: the About page is made again while an old check or download thread may still run. */
+    private static final AppUpdater.Runs RUNS = new AppUpdater.Runs();
     private final Activity activity;
     private final Handler main = new Handler(Looper.getMainLooper());
+    private final AppPrefs prefs;
+    /** Test builds count, as the card last saw it. */
+    private boolean tests;
+    private TextView pill;
     private LinearLayout box;
     private TextView status;
     private TextView notes;
@@ -36,6 +42,8 @@ final class UpdateCard {
 
     UpdateCard(Activity activity) {
         this.activity = activity;
+        this.prefs = new AppPrefs(activity);
+        this.tests = prefs.testBuilds();
     }
 
     View build() {
@@ -49,7 +57,16 @@ final class UpdateCard {
 
         LinearLayout top = Ui.row(activity);
         LinearLayout left = Ui.column(activity);
-        left.addView(Ui.text(activity, "App updates", true, false));
+        LinearLayout title = Ui.row(activity);
+        title.addView(Ui.text(activity, "App updates", true, false), Ui.wrap(activity, false));
+        pill = Ui.text(activity, "Test builds", false, false);
+        pill.setBackground(Ui.edged(activity, Theme.raised));
+        int side = Ui.dp(activity, Theme.TARGET_GAP_DP);
+        pill.setPadding(side, 0, side, 0);
+        LinearLayout.LayoutParams pp = Ui.wrap(activity, false);
+        pp.leftMargin = side;
+        title.addView(pill, pp);
+        left.addView(title);
         status = Ui.text(activity, "", false, true);
         left.addView(status);
         top.addView(left, new LinearLayout.LayoutParams(0, Theme.WINDOW_WRAP, 1));
@@ -75,10 +92,38 @@ final class UpdateCard {
         buttons.addView(v, lp);
     }
 
+    /** Leaving the page counts as cancel (R25). */
     void stop() {
+        cancelRunning();
+        render();
+    }
+
+    /** The test builds switch counts differently: what was found under the other rule is dropped (R11). */
+    void sync() {
+        boolean now = prefs.testBuilds();
+        if (now == tests) {
+            return;
+        }
+        tests = now;
+        cancelRunning();
+        latest = null;
+        readyApk = null;
+        message = null;
+        render();
+    }
+
+    private void cancelRunning() {
+        if (!checking && !downloading) {
+            return;
+        }
+        RUNS.cancel();
         if (cancelFlag != null) {
             cancelFlag.set(true);
         }
+        checking = false;
+        downloading = false;
+        cancelFlag = null;
+        message = null;
     }
 
     private void render() {
@@ -87,6 +132,21 @@ final class UpdateCard {
         }
         buttons.removeAllViews();
         notes.setVisibility(View.GONE);
+        pill.setVisibility(prefs.testBuilds() ? View.VISIBLE : View.GONE);
+
+        if (!checking && !downloading && RUNS.cancelling()) {
+            status.setText("Current version: " + AppBuild.LABEL);
+            TextView b = Ui.button(activity, "Cancelling...", false, null);
+            b.setEnabled(false);
+            buttons.addView(b, Ui.wrap(activity, false));
+            RUNS.whenIdle(new Runnable() {
+                @Override
+                public void run() {
+                    render();
+                }
+            });
+            return;
+        }
 
         if (checking) {
             status.setText("Checking GitHub releases...");
@@ -104,16 +164,14 @@ final class UpdateCard {
             buttons.addView(Ui.button(activity, "Cancel", false, new Runnable() {
                 @Override
                 public void run() {
-                    if (cancelFlag != null) {
-                        cancelFlag.set(true);
-                    }
+                    cancelRunning();
+                    render();
                 }
             }), Ui.wrap(activity, false));
             return;
         }
-        if (latest != null && AppUpdater.compareVersions(latest.versionName, AppBuild.LABEL) > 0) {
-            String sizeText = latest.apkBytes > 0 ? " (" + MapsPage.formatBytes(latest.apkBytes) + ")" : "";
-            String line = "New version " + latest.tagName + sizeText + " available (current: " + AppBuild.LABEL + ").";
+        if (AppUpdater.newer(latest, AppBuild.LABEL)) {
+            String line = AppUpdater.foundLine(latest, AppBuild.LABEL, tests);
             if (message != null && !message.isEmpty()) {
                 line = line + "\n" + message;
             }
@@ -156,10 +214,12 @@ final class UpdateCard {
     }
 
     private void checkNow() {
-        if (checking || downloading) {
+        if (checking || downloading || RUNS.cancelling()) {
             return;
         }
         checking = true;
+        final boolean withTests = tests;
+        final int run = RUNS.start();
         message = null;
         readyApk = null;
         render();
@@ -169,8 +229,8 @@ final class UpdateCard {
                 AppUpdater.Release found = null;
                 String err = null;
                 try {
-                    found = AppUpdater.fetchLatest(AppBuild.LABEL);
-                } catch (IOException e) {
+                    found = AppUpdater.fetchLatest(AppBuild.LABEL, withTests);
+                } catch (IOException | RuntimeException e) {
                     err = e.getMessage() == null ? "Could not reach GitHub" : e.getMessage();
                 }
                 final AppUpdater.Release res = found;
@@ -178,12 +238,17 @@ final class UpdateCard {
                 main.post(new Runnable() {
                     @Override
                     public void run() {
+                        if (!RUNS.current(run)) {
+                            RUNS.ended();
+                            return;
+                        }
+                        RUNS.ended();
                         checking = false;
                         if (failure != null) {
                             message = "Check failed: " + failure;
-                        } else if (res == null || AppUpdater.compareVersions(res.versionName, AppBuild.LABEL) <= 0) {
+                        } else if (!AppUpdater.newer(res, AppBuild.LABEL)) {
                             latest = res;
-                            message = "Up to date";
+                            message = AppUpdater.upToDate(withTests);
                         } else {
                             latest = res;
                             message = null;
@@ -198,12 +263,14 @@ final class UpdateCard {
     }
 
     private void startDownload(final AppUpdater.Release rel) {
-        if (downloading) {
+        if (downloading || RUNS.cancelling()) {
             return;
         }
         downloading = true;
         message = "Connecting...";
-        cancelFlag = new AtomicBoolean(false);
+        final int run = RUNS.start();
+        final AtomicBoolean cancel = new AtomicBoolean(false);
+        cancelFlag = cancel;
         render();
         Thread t = new Thread(new Runnable() {
             @Override
@@ -224,7 +291,7 @@ final class UpdateCard {
                             main.post(new Runnable() {
                                 @Override
                                 public void run() {
-                                    if (downloading) {
+                                    if (RUNS.current(run)) {
                                         if (total > 0) {
                                             long pct = done * Theme.PERCENT / total;
                                             message = "Downloading " + pct + "% (" + MapsPage.formatBytes(done) + " / " + MapsPage.formatBytes(total) + ")";
@@ -236,7 +303,7 @@ final class UpdateCard {
                                 }
                             });
                         }
-                    }, cancelFlag);
+                    }, cancel);
                 } catch (IOException | RuntimeException e) {
                     err = e.getMessage() == null ? "Download failed" : e.getMessage();
                 }
@@ -245,6 +312,11 @@ final class UpdateCard {
                 main.post(new Runnable() {
                     @Override
                     public void run() {
+                        if (!RUNS.current(run)) {
+                            RUNS.ended();
+                            return;
+                        }
+                        RUNS.ended();
                         downloading = false;
                         cancelFlag = null;
                         if (failure != null) {

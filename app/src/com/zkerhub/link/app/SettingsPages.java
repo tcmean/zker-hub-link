@@ -244,9 +244,18 @@ final class SettingsPages {
         return serviceClasses.contains(WATCH_SERVICE);
     }
 
-    /** The Power bar card's status line: the bar on the centre screen and on the HUD. */
-    static String powerStatus(boolean centre, boolean hud) {
-        return "Centre screen " + (centre ? "on" : "off") + " · HUD " + (hud ? "on" : "off");
+    /** The Power bar card's status line: the selected styles on the centre screen and on the HUD. */
+    static String powerStatus(int screenLook, int hudLook) {
+        int max = Theme.POWER_LOOK_NAMES.length - 1;
+        String screen = Theme.POWER_LOOK_NAMES[Math.max(0, Math.min(max, screenLook))];
+        String hud = Theme.POWER_LOOK_NAMES[Math.max(0, Math.min(max, hudLook))];
+        return "Screen: " + screen + " · HUD: " + hud;
+    }
+
+    /** The Turn signals card's status line: the selected HUD signal style. */
+    static String signalStatus(int look) {
+        int max = Theme.SIGNAL_LOOK_NAMES.length - 1;
+        return "HUD: " + Theme.SIGNAL_LOOK_NAMES[Math.max(0, Math.min(max, look))];
     }
 
     /** The HUD card's status line (idea 15). */
@@ -254,9 +263,9 @@ final class SettingsPages {
         return "Sign " + (on ? "on" : "off") + " · " + sizePct + " % · X " + xPct + " % · Y " + yPct + " %";
     }
 
-    /** The HUD card's live mode status line: Dynamic view on/off and Navigation on/off. */
+    /** The HUD card's live mode status line: Dynamic view on/off and Navigation view on/off. */
     static String hudModeStatus(boolean dynamicOn, boolean navOn) {
-        return "Dynamic view " + (dynamicOn ? "on" : "off") + " · Navigation " + (navOn ? "on" : "off");
+        return "Dynamic view " + (dynamicOn ? "on" : "off") + " · Navigation view " + (navOn ? "on" : "off");
     }
 
     /**

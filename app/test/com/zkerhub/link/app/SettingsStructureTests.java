@@ -568,7 +568,11 @@ public final class SettingsStructureTests {
 
     static void ss4HiddenNotGreyed() throws Exception {
         String dep = flat(code("Dependents"));
-        check(dep.contains("row.setVisibility(on?View.VISIBLE:View.GONE);") && dep.contains("rows.get(i).setVisibility(on?View.VISIBLE:View.GONE);"), "a dependent row is GONE");
+        check(dep.contains("returnadd(row,rule,View.GONE);") && dep.contains("row.setVisibility(on?View.VISIBLE:hidden);") && dep.contains("rows.get(i).setVisibility(on?View.VISIBLE:off.get(i));"), "a dependent row is GONE");
+        // only a row that keeps its place is INVISIBLE, and only the Gear tones gap asks for that (R80)
+        check(dep.contains("returnadd(row,rule,View.INVISIBLE);") && dep.split("View.INVISIBLE", -1).length == 2, "one way to keep a row's place");
+        eq(1, count(flat(code("SettingsActivity")), "widgets.dependentKept("));
+        eq(3, count(flat(code("SettingsActivity")), "keptGear("));
         check(!dep.contains("setAlpha") && !dep.contains("setEnabled") && !dep.contains("DIM"), "never greyed or dimmed");
         // hiding writes nothing: the helper knows no store, and the rules are pure functions of what is read
         for (String store : new String[] {"AppPrefs", "SharedPreferences", "putNumber", "putBool", "putString", "resetKeys", "restore", "storeLooks", "writeHud", "remove("}) {

@@ -916,7 +916,8 @@ public final class FitTests {
         p.times("Widgets", "new SliderGrid(context).stackBelow(stackWidth(false))", 2);
         // the page's geometry is read from the window every time, not kept
         p.same("SettingsActivity", "private int[] geometry(boolean two)",
-                "{return PageGeometry.of(windowDp(), fontPct(), PageFrame.kindOf(page), SettingsPages.isLook(page), two, SettingsPages.hasMenu(feature), sizeIndex());}");
+                "{return PageGeometry.forPage(page, PageGeometry.of(windowDp(), fontPct(), PageFrame.kindOf(page), SettingsPages.isLook(page), two, SettingsPages.hasMenu(feature), sizeIndex()), "
+                        + "two, PageFrame.regionDp(windowDp(), fontPct(), SettingsPages.hasMenu(feature), sizeIndex()));}");
         p.same("SettingsActivity", "private int windowDp()", "{DisplayMetrics m = getResources().getDisplayMetrics(); return Math.round(m.widthPixels / m.density);}");
         p.times("SettingsActivity", "int[] geo = geometry(two);", 1);
         p.times("SettingsActivity", "PageReflow.runIfResized(new PageReflow.Host() {", 1);

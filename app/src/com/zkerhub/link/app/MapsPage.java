@@ -1,9 +1,12 @@
 package com.zkerhub.link.app;
 
 import android.content.Context;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.DisplayMetrics;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.io.File;
@@ -34,9 +37,27 @@ final class MapsPage {
     private TextView statusLine;
     private TextView checkBtn;
     private TextView autoSwitchBtn;
-    private LinearLayout installedBox;
-    private LinearLayout availableBox;
+    /** Drawn again when a map read ends, while the page is in use. */
+    private final MapWatch watch = new MapWatch(new Runnable() {
+        @Override
+        public void run() {
+            refresh();
+        }
+    }, new MapWatch.Main() {
+        @Override
+        public void post(Runnable r) {
+            main.post(r);
+        }
+    });
+    /** The data line of the card that is downloading, which shows the progress. */
+    private TextView progressLine;
+    /** What the views were made from ({@link MapsLayout#built}). */
+    private String built;
+    private int columns;
+    private long toggledAt;
     private PackMeta.Manifest manifest;
+    /** Singapore and Peninsular Malaysia inside the bundled map; empty when the file is missing or damaged. */
+    private final List<PackMeta.Part> parts;
     private boolean checking;
     private String busyId;
     private String busyText;
@@ -50,61 +71,26 @@ final class MapsPage {
         this.prefs = prefs;
         this.store = PackStore.open(context.getFilesDir());
         this.manifest = store.readManifestCache();
+        this.parts = MapCache.bundledParts(context);
     }
 
     void build(Host host) {
         root = Ui.column(context);
-        LinearLayout topCard = card();
-        topCard.addView(Ui.text(context, "Offline regional maps", true, false));
-        statusLine = Ui.text(context, "", false, true);
-        topCard.addView(statusLine);
-        LinearLayout actions = Ui.row(context);
-        actions.setPadding(0, Ui.dp(context, Theme.TARGET_GAP_DP), 0, 0);
-        checkBtn = Ui.button(context, "Check for updates", true, new Runnable() {
-            @Override
-            public void run() {
-                checkUpdates();
-            }
-        });
-        actions.addView(checkBtn, Ui.wrap(context, false));
-        if (prefs.devMode()) {
-            autoSwitchBtn = Ui.button(context, "", false, new Runnable() {
-                @Override
-                public void run() {
-                    prefs.setMapAutoSwitch(!prefs.mapAutoSwitch());
-                    render();
-                }
-            });
-            LinearLayout.LayoutParams asp = Ui.wrap(context, false);
-            asp.leftMargin = Ui.dp(context, Theme.TARGET_GAP_DP);
-            actions.addView(autoSwitchBtn, asp);
-        } else {
-            autoSwitchBtn = null;
-        }
-        topCard.addView(actions);
-        root.addView(topCard);
-
-        LinearLayout instHeader = sectionLabel("Installed maps");
-        root.addView(instHeader);
-        installedBox = Ui.column(context);
-        root.addView(installedBox);
-
-        LinearLayout availHeader = sectionLabel("Available to download");
-        root.addView(availHeader);
-        availableBox = Ui.column(context);
-        root.addView(availableBox);
-
+        built = null;
         host.lead(root);
+        watch.open();
         render();
     }
 
     void refresh() {
         if (root != null) {
+            watch.open();
             render();
         }
     }
 
     void stop() {
+        watch.close();
         if (cancelFlag != null) {
             cancelFlag.set(true);
         }
@@ -129,10 +115,12 @@ final class MapsPage {
         return box;
     }
 
-    private LinearLayout sectionLabel(String text) {
+    /** A section's heading, with {@code small} in muted text at the cards' right edge on the same line. */
+    private LinearLayout sectionLabel(String text, String small) {
         LinearLayout row = Ui.row(context);
         row.setPadding(0, Ui.dp(context, Theme.CARD_PAD_DP), 0, 0);
-        row.addView(Ui.text(context, text, true, false));
+        row.addView(Ui.text(context, text, true, false), new LinearLayout.LayoutParams(0, Theme.WINDOW_WRAP, 1));
+        row.addView(Ui.text(context, small, false, true));
         return row;
     }
 
@@ -144,119 +132,266 @@ final class MapsPage {
         PackMeta bundled = MapCache.bundledMeta(context);
         List<PackMeta> installed = store.installed(bundledOff, bundled);
         String activeId = MapCache.activeId(context);
-        long diskBytes = store.totalDiskBytes();
+
+        DisplayMetrics m = context.getResources().getDisplayMetrics();
+        int windowDp = Math.round(m.widthPixels / m.density);
+        int fontPct = Math.round(context.getResources().getConfiguration().fontScale * Theme.PERCENT);
+        int size = Ui.sizeIndex(context);
+        int columns = MapsLayout.columns(windowDp, fontPct, size);
+        boolean developer = prefs.devMode();
+        boolean beside = MapsLayout.buttonsBeside(windowDp, fontPct, size, developer);
+        MapsLayout.Plan plan = MapsLayout.plan(bundledOff, installed, manifest);
+        String confirming = confirmRemoveId != null && Anim.now() - confirmRemoveAt <= Theme.MAP_CONFIRM_MS ? confirmRemoveId : null;
+        String now = developer + MapsLayout.built(columns, beside, plan, activeId, busyId, confirming);
+        if (!now.equals(built)) {
+            built = now;
+            rebuild(plan, columns, beside, developer, activeId, confirming);
+        }
 
         StringBuilder sb = new StringBuilder();
         sb.append(installed.size()).append(installed.size() == 1 ? " map active/ready" : " maps installed");
-        if (diskBytes > 0) {
-            sb.append(" · ").append(formatBytes(diskBytes)).append(" downloaded");
-        }
         if (notice != null && !notice.isEmpty()) {
             sb.append(" · ").append(notice);
         } else if (manifest != null) {
             int updates = countUpdates(installed, manifest);
+            Map<String, PackMeta> have = byId(installed);
+            String newer = bundledOff ? null : PackMeta.newerDownloads(parts, have, manifest);
             sb.append(updates > 0 ? " · " + updates + (updates == 1 ? " update available" : " updates available")
-                    : " · Up to date");
+                    : " · " + (newer != null ? newer : "Up to date"));
         } else {
             sb.append(" · Tap Check for updates to browse regions");
         }
         statusLine.setText(sb.toString());
-        checkBtn.setText(checking ? "Checking..." : "Check for updates");
+        checkBtn.setText(checking ? "Checking..." : MapsLayout.CHECK);
         checkBtn.setEnabled(!checking && busyId == null);
         if (autoSwitchBtn != null) {
-            boolean autoOn = prefs.mapAutoSwitch();
-            autoSwitchBtn.setText(autoOn ? "GPS auto-switch: On" : "GPS auto-switch: Off");
+            autoSwitchBtn.setText(prefs.mapAutoSwitch() ? MapsLayout.AUTO_ON : MapsLayout.AUTO_OFF);
         }
+        step();
+    }
 
-        Map<String, PackMeta> remoteById = new HashMap<>();
-        if (manifest != null) {
-            for (PackMeta p : manifest.packs) {
-                remoteById.put(p.id, p);
-            }
-        }
-        Map<String, PackMeta> installedById = new HashMap<>();
-        for (PackMeta p : installed) {
-            installedById.put(p.id, p);
-        }
-
-        installedBox.removeAllViews();
-        if (installed.isEmpty()) {
-            LinearLayout empty = card();
-            empty.addView(Ui.text(context, "No maps enabled. Re-enable bundled SG+MY or download a region below.", false, true));
-            if (bundledOff) {
-                LinearLayout row = Ui.row(context);
-                row.setPadding(0, Ui.dp(context, Theme.TARGET_GAP_DP), 0, 0);
-                row.addView(Ui.button(context, "Re-enable bundled SG + MY", true, new Runnable() {
-                    @Override
-                    public void run() {
-                        prefs.putBool(SettingsCodec.MAP_BUNDLED_OFF, false);
-                        reloadAsync();
-                    }
-                }), Ui.wrap(context, false));
-                empty.addView(row);
-            }
-            installedBox.addView(empty);
-        } else {
-            for (PackMeta p : installed) {
-                installedBox.addView(installedCard(p, p.id.equals(activeId), remoteById.get(p.id)));
-            }
-            if (bundledOff) {
-                LinearLayout row = Ui.row(context);
-                row.setPadding(0, Ui.dp(context, Theme.TARGET_GAP_DP), 0, 0);
-                row.addView(Ui.button(context, "Re-enable bundled SG + MY", false, new Runnable() {
-                    @Override
-                    public void run() {
-                        prefs.putBool(SettingsCodec.MAP_BUNDLED_OFF, false);
-                        reloadAsync();
-                    }
-                }), Ui.wrap(context, false));
-                installedBox.addView(row);
-            }
-        }
-
-        availableBox.removeAllViews();
-        if (manifest == null) {
-            LinearLayout hint = card();
-            hint.addView(Ui.text(context, "Tap \"Check for updates\" above to load available regions from GitHub (SG, Peninsular & East Malaysia, Australia VIC/NSW/QLD/WA).", false, true));
-            availableBox.addView(hint);
-        } else {
-            List<PackMeta> avail = new ArrayList<>();
-            for (PackMeta r : manifest.packs) {
-                if (!installedById.containsKey(r.id)) {
-                    avail.add(r);
-                }
-            }
-            if (avail.isEmpty()) {
-                LinearLayout none = card();
-                none.addView(Ui.text(context, "All published regions are already installed.", false, true));
-                availableBox.addView(none);
-            } else {
-                for (PackMeta r : avail) {
-                    availableBox.addView(availableCard(r));
-                }
-            }
+    /** A step of a download: its text and nothing else, with nothing read from the disk (R68 2). */
+    private void step() {
+        if (progressLine != null && busyText != null) {
+            progressLine.setText(busyText);
         }
     }
 
-    private View installedCard(final PackMeta p, boolean active, final PackMeta remote) {
+    private static Map<String, PackMeta> byId(List<PackMeta> packs) {
+        Map<String, PackMeta> out = new HashMap<>();
+        for (PackMeta p : packs) {
+            out.put(p.id, p);
+        }
+        return out;
+    }
+
+    private void rebuild(MapsLayout.Plan plan, int columns, boolean beside, boolean developer, String activeId, String confirming) {
+        this.columns = columns;
+        progressLine = null;
+        root.removeAllViews();
+        root.addView(topCard(beside, developer));
+
+        Map<String, PackMeta> remoteById = byId(plan.published);
+        Map<String, PackMeta> installedById = byId(plan.downloads);
+        root.addView(sectionLabel("Installed maps", MapsLayout.storageLine(plan.downloads)));
+        if (plan.offCard) {
+            root.addView(offCard());
+        } else if (plan.builtIn != null) {
+            PackMeta p = plan.builtIn;
+            installedById.put(p.id, p);
+            root.addView(installedCard(p, p.id.equals(activeId), null, installedById, p.id.equals(confirming)));
+        }
+        if (plan.empty) {
+            LinearLayout empty = card();
+            empty.addView(Ui.text(context, "No maps enabled. Re-enable bundled SG+MY or download a region below.", false, true));
+            root.addView(empty);
+        }
+        List<View> cards = new ArrayList<>();
+        for (PackMeta p : plan.downloads) {
+            cards.add(installedCard(p, p.id.equals(activeId), remoteById.get(p.id), installedById, p.id.equals(confirming)));
+        }
+        lay(cards);
+
+        root.addView(sectionLabel("Available to download", ""));
+        if (!plan.checked) {
+            LinearLayout hint = card();
+            hint.addView(Ui.text(context, "Tap \"Check for updates\" above to see the maps you can download.", false, true));
+            root.addView(hint);
+        } else if (plan.available.isEmpty()) {
+            LinearLayout none = card();
+            none.addView(Ui.text(context, "All published regions are already installed.", false, true));
+            root.addView(none);
+        } else {
+            List<View> offered = new ArrayList<>();
+            for (PackMeta r : plan.available) {
+                offered.add(availableCard(r));
+            }
+            lay(offered);
+        }
+    }
+
+    /** The cards in their rows; the two of a row are equally high (R67 f). */
+    private void lay(List<View> cards) {
+        for (List<View> row : MapsLayout.grid(cards, columns)) {
+            if (columns == 1) {
+                root.addView(row.get(0));
+                continue;
+            }
+            LinearLayout line = Ui.row(context);
+            for (View v : row) {
+                LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(0, -1, 1);
+                cell.leftMargin = line.getChildCount() > 0 ? Ui.dp(context, Theme.TARGET_GAP_DP) : 0;
+                line.addView(v != null ? v : new View(context), cell);
+            }
+            // The gap is the row's: the row centres its cells, and a full-height cell with a top margin would end below it
+            LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(-1, Theme.WINDOW_WRAP);
+            gap.topMargin = Ui.dp(context, Theme.TARGET_GAP_DP);
+            root.addView(line, gap);
+        }
+    }
+
+    private View topCard(boolean beside, boolean developer) {
+        LinearLayout top = card();
+        LinearLayout words = Ui.column(context);
+        words.addView(Ui.text(context, "Offline regional maps", true, false));
+        statusLine = Ui.text(context, "", false, true);
+        words.addView(statusLine);
+        LinearLayout actions = Ui.row(context);
+        checkBtn = Ui.button(context, MapsLayout.CHECK, true, new Runnable() {
+            @Override
+            public void run() {
+                checkUpdates();
+            }
+        });
+        addAction(actions, checkBtn);
+        if (developer) {
+            autoSwitchBtn = Ui.button(context, "", false, new Runnable() {
+                @Override
+                public void run() {
+                    prefs.setMapAutoSwitch(!prefs.mapAutoSwitch());
+                    render();
+                }
+            });
+            addAction(actions, autoSwitchBtn);
+        } else {
+            autoSwitchBtn = null;
+        }
+        if (beside) {
+            LinearLayout line = Ui.row(context);
+            line.addView(words, new LinearLayout.LayoutParams(0, Theme.WINDOW_WRAP, 1));
+            line.addView(actions, Ui.wrap(context, true));
+            top.addView(line);
+        } else {
+            actions.setGravity(Theme.GRAVITY_RIGHT_CENTER);
+            actions.setPadding(0, Ui.dp(context, Theme.TARGET_GAP_DP), 0, 0);
+            top.addView(words);
+            top.addView(actions, new LinearLayout.LayoutParams(-1, Theme.WINDOW_WRAP));
+        }
+        return top;
+    }
+
+    /** A card's title, with the pill of the map in use after it. */
+    private LinearLayout nameRow(String title, boolean active) {
+        LinearLayout row = Ui.row(context);
+        row.addView(Ui.text(context, title, true, false), new LinearLayout.LayoutParams(Theme.WINDOW_WRAP, Theme.WINDOW_WRAP, 1));
+        if (active) {
+            TextView pill = Ui.text(context, "Active", false, false);
+            pill.setTextColor(Theme.onAccent);
+            GradientDrawable face = Ui.box(context, Theme.accent);
+            face.setCornerRadius(Ui.dp(context, Theme.PILL_RADIUS_DP));
+            pill.setBackground(face);
+            int pad = Ui.dp(context, Theme.TARGET_GAP_DP);
+            pill.setPadding(pad, 0, pad, 0);
+            row.addView(pill, Ui.wrap(context, true));
+        }
+        return row;
+    }
+
+    /** The data line; while the map downloads, the progress stands in its room, so the card keeps its height (R68 9). */
+    private void dataLine(LinearLayout c, String line, boolean busy) {
+        TextView data = Ui.text(context, line, false, true);
+        if (!busy) {
+            c.addView(data);
+            return;
+        }
+        data.setVisibility(View.INVISIBLE);
+        progressLine = Ui.text(context, busyText == null ? "" : busyText, false, false);
+        FrameLayout both = new FrameLayout(context);
+        both.addView(data);
+        both.addView(progressLine);
+        c.addView(both);
+    }
+
+    private TextView cancelButton() {
+        return Ui.button(context, "Cancel", false, new Runnable() {
+            @Override
+            public void run() {
+                if (cancelFlag != null) {
+                    cancelFlag.set(true);
+                }
+            }
+        });
+    }
+
+    /** The built-in map while it is switched off: first still, in the plain colours, apart from the installed maps (R68 4, 10). */
+    private View offCard() {
         LinearLayout c = card();
-        String title = p.name + (active ? "  ·  Active" : "") + (p.bundled ? "  (Bundled)" : "");
-        c.addView(Ui.text(context, title, true, false));
+        LinearLayout head = Ui.row(context);
+        LinearLayout title = Ui.column(context);
+        title.addView(nameRow(PackMeta.bundled(0, 0, 0).name + "  (Bundled)  ·  Off", false), Ui.wrap(context, false));
+        head.addView(title, new LinearLayout.LayoutParams(0, Theme.WINDOW_WRAP, 1));
+        head.addView(Ui.button(context, "Re-enable", false, new Runnable() {
+            @Override
+            public void run() {
+                if (MapsLayout.guarded(Anim.now(), toggledAt)) {
+                    return;
+                }
+                toggledAt = Anim.now();
+                prefs.putBool(SettingsCodec.MAP_BUNDLED_OFF, false);
+                reloadAsync();
+            }
+        }), Ui.wrap(context, true));
+        c.addView(head);
+        LinearLayout both = columns > 1 ? Ui.row(context) : Ui.column(context);
+        for (PackMeta.Part part : parts) {
+            LinearLayout one = Ui.column(context);
+            one.setPadding(0, Ui.dp(context, Theme.TARGET_GAP_DP), 0, 0);
+            one.addView(Ui.text(context, part.name, false, false));
+            one.addView(Ui.text(context, part.line(), false, true));
+            both.addView(one, new LinearLayout.LayoutParams(columns > 1 ? 0 : -1, Theme.WINDOW_WRAP, columns > 1 ? 1 : 0));
+        }
+        c.addView(both);
+        c.addView(Ui.text(context, MapsLayout.OFF_LINE, false, true));
+        return c;
+    }
+
+    private View installedCard(final PackMeta p, boolean active, final PackMeta remote, Map<String, PackMeta> installedById, boolean confirming) {
+        LinearLayout c = card();
+        if (p.bundled) {
+            c.setBackground(Ui.edged(context, Theme.bundledTint));
+        }
+        String title = p.name + (p.bundled ? "  (Bundled)" : "");
         StringBuilder meta = new StringBuilder();
         if (p.dataDate > 0) {
             meta.append("Data ").append(CameraData.formatDate(p.dataDate));
         }
-        if (p.roadCount > 0) {
+        if (p.shownRoads() > 0) {
             if (meta.length() > 0) {
                 meta.append(" · ");
             }
-            meta.append(p.roadCount).append(" roads");
+            meta.append(PackMeta.count(p.shownRoads())).append(" roads");
         }
-        if (p.cameraCount > 0) {
+        if (p.shownCameras() > 0) {
             if (meta.length() > 0) {
                 meta.append(" · ");
             }
-            meta.append(p.cameraCount).append(" cameras");
+            meta.append(PackMeta.count(p.shownCameras())).append(" cameras");
+        }
+        if (p.withoutCameras()) {
+            if (meta.length() > 0) {
+                meta.append(" · ");
+            }
+            meta.append("No speed cameras");
         }
         if (!p.bundled && p.installedBytes > 0) {
             if (meta.length() > 0) {
@@ -264,85 +399,120 @@ final class MapsPage {
             }
             meta.append(formatBytes(p.installedBytes));
         }
-        c.addView(Ui.text(context, meta.toString(), false, true));
 
+        boolean superseded = PackMeta.superseded(p, parts, prefs.mapBundledOff());
         boolean isBusy = p.id.equals(busyId);
-        if (isBusy && busyText != null) {
-            c.addView(Ui.text(context, busyText, false, false));
-        }
-
-        LinearLayout row = Ui.row(context);
-        row.setPadding(0, Ui.dp(context, Theme.TARGET_GAP_DP), 0, 0);
-        if (isBusy) {
-            addAction(row, Ui.button(context, "Cancel", false, new Runnable() {
-                @Override
-                public void run() {
-                    if (cancelFlag != null) {
-                        cancelFlag.set(true);
-                    }
-                }
-            }));
-        } else {
-            if (!active) {
-                TextView useBtn = Ui.button(context, "Use now", false, new Runnable() {
+        LinearLayout actions = Ui.row(context);
+        actions.setGravity(Theme.GRAVITY_RIGHT_CENTER);
+        for (int action : MapsLayout.actions(isBusy, active, superseded, remote != null && hasUpdate(p, remote),
+                remote != null && remote.formatSupported())) {
+            if (action == MapsLayout.CANCEL) {
+                addAction(actions, cancelButton());
+            } else if (action == MapsLayout.USE) {
+                TextView useBtn = button(p.bundled, MapsLayout.USE_NOW, new Runnable() {
                     @Override
                     public void run() {
                         switchPackAsync(p);
                     }
                 });
                 useBtn.setEnabled(busyId == null);
-                addAction(row, useBtn);
+                addAction(actions, useBtn);
+            } else if (action == MapsLayout.UPDATE) {
+                String lbl = "Update (" + formatBytes(remote.downloadBytes) + ")";
+                TextView updBtn = Ui.button(context, lbl, true, new Runnable() {
+                    @Override
+                    public void run() {
+                        downloadPack(remote);
+                    }
+                });
+                updBtn.setEnabled(busyId == null);
+                addAction(actions, updBtn);
+            } else if (action == MapsLayout.UPDATE_BLOCKED) {
+                addAction(actions, Ui.text(context, "App update required", false, true));
+            } else {
+                TextView remBtn = button(p.bundled, MapsLayout.removeLabel(p.bundled, confirming), new Runnable() {
+                    @Override
+                    public void run() {
+                        handleRemove(p);
+                    }
+                });
+                remBtn.setEnabled(busyId == null);
+                addAction(actions, remBtn);
             }
-            if (remote != null && hasUpdate(p, remote)) {
-                if (remote.formatSupported()) {
-                    String lbl = "Update (" + formatBytes(remote.downloadBytes) + ")";
-                    TextView updBtn = Ui.button(context, lbl, true, new Runnable() {
-                        @Override
-                        public void run() {
-                            downloadPack(remote);
-                        }
-                    });
-                    updBtn.setEnabled(busyId == null);
-                    addAction(row, updBtn);
-                } else {
-                    addAction(row, Ui.text(context, "App update required", false, true));
-                }
-            }
-            boolean confirming = p.id.equals(confirmRemoveId) && Anim.now() - confirmRemoveAt <= Theme.MAP_CONFIRM_MS;
-            String remLabel = p.bundled ? (confirming ? "Confirm disable" : "Disable")
-                    : (confirming ? "Confirm remove" : "Remove");
-            TextView remBtn = Ui.button(context, remLabel, false, new Runnable() {
-                @Override
-                public void run() {
-                    handleRemove(p);
-                }
-            });
-            remBtn.setEnabled(busyId == null);
-            addAction(row, remBtn);
         }
-        c.addView(row);
+
+        if (p.bundled) {
+            // The built-in map's buttons stand on the title's line (R67 c)
+            LinearLayout head = Ui.row(context);
+            LinearLayout name = Ui.column(context);
+            name.addView(nameRow(title, active), Ui.wrap(context, false));
+            head.addView(name, new LinearLayout.LayoutParams(0, Theme.WINDOW_WRAP, 1));
+            head.addView(actions, Ui.wrap(context, true));
+            c.addView(head);
+        } else {
+            c.addView(nameRow(title, active), Ui.wrap(context, false));
+        }
+        if (p.bundled && !parts.isEmpty()) {
+            LinearLayout both = columns > 1 ? Ui.row(context) : Ui.column(context);
+            both.setGravity(Theme.GRAVITY_TOP);
+            for (PackMeta.Part part : parts) {
+                LinearLayout one = Ui.column(context);
+                one.setPadding(0, Ui.dp(context, Theme.TARGET_GAP_DP), 0, 0);
+                one.addView(Ui.text(context, part.name, false, false));
+                one.addView(Ui.text(context, part.line(), false, true));
+                String compare = part.compare(installedById.get(part.id), manifest);
+                if (compare != null) {
+                    one.addView(Ui.text(context, compare, false, true));
+                }
+                both.addView(one, new LinearLayout.LayoutParams(columns > 1 ? 0 : -1, Theme.WINDOW_WRAP, columns > 1 ? 1 : 0));
+            }
+            c.addView(both);
+        } else {
+            dataLine(c, meta.toString(), isBusy);
+        }
+        if (superseded) {
+            c.addView(Ui.text(context, PackMeta.NOT_USED, false, false));
+        }
+        if (!p.bundled) {
+            // The room a taller neighbour leaves goes above the buttons, so the rows of a pair stand on one line (R70 b)
+            c.addView(new View(context), new LinearLayout.LayoutParams(-1, 0, 1));
+            actions.setPadding(0, Ui.dp(context, Theme.TARGET_GAP_DP), 0, 0);
+            c.addView(actions, new LinearLayout.LayoutParams(-1, Theme.WINDOW_WRAP));
+        }
         return c;
+    }
+
+    private TextView button(boolean tinted, String label, Runnable action) {
+        return tinted ? Ui.edgedButton(context, label, Theme.bundledEdge, action) : Ui.button(context, label, false, action);
     }
 
     private View availableCard(final PackMeta r) {
         LinearLayout c = card();
-        String title = r.country.isEmpty() ? r.name : r.country + " — " + r.name;
-        c.addView(Ui.text(context, title, true, false));
+        c.setGravity(Theme.GRAVITY_CENTER_VERTICAL);
+        LinearLayout words = Ui.column(context);
+        String title = r.cardTitle();
+        words.addView(Ui.text(context, title, true, false));
         StringBuilder meta = new StringBuilder();
         if (r.dataDate > 0) {
             meta.append("Data ").append(CameraData.formatDate(r.dataDate));
         }
-        if (r.roadCount > 0) {
+        if (r.shownRoads() > 0) {
             if (meta.length() > 0) {
                 meta.append(" · ");
             }
-            meta.append(r.roadCount).append(" roads");
+            meta.append(PackMeta.count(r.shownRoads())).append(" roads");
         }
-        if (r.cameraCount > 0) {
+        if (r.shownCameras() > 0) {
             if (meta.length() > 0) {
                 meta.append(" · ");
             }
-            meta.append(r.cameraCount).append(" cameras");
+            meta.append(PackMeta.count(r.shownCameras())).append(" cameras");
+        }
+        if (r.withoutCameras()) {
+            if (meta.length() > 0) {
+                meta.append(" · ");
+            }
+            meta.append("No speed cameras");
         }
         if (r.downloadBytes > 0) {
             if (meta.length() > 0) {
@@ -350,56 +520,57 @@ final class MapsPage {
             }
             meta.append(formatBytes(r.downloadBytes)).append(" download");
         }
-        c.addView(Ui.text(context, meta.toString(), false, true));
-
         boolean isBusy = r.id.equals(busyId);
-        if (isBusy && busyText != null) {
-            c.addView(Ui.text(context, busyText, false, false));
-        }
+        dataLine(words, meta.toString(), isBusy);
 
-        LinearLayout row = Ui.row(context);
-        row.setPadding(0, Ui.dp(context, Theme.TARGET_GAP_DP), 0, 0);
+        LinearLayout line = Ui.row(context);
+        line.addView(words, new LinearLayout.LayoutParams(0, Theme.WINDOW_WRAP, 1));
         if (isBusy) {
-            row.addView(Ui.button(context, "Cancel", false, new Runnable() {
-                @Override
-                public void run() {
-                    if (cancelFlag != null) {
-                        cancelFlag.set(true);
-                    }
-                }
-            }), Ui.wrap(context, false));
+            line.addView(cancelButton(), Ui.wrap(context, true));
         } else if (!r.formatSupported()) {
-            row.addView(Ui.text(context, "App update required for this map", false, true));
+            LinearLayout.LayoutParams side = new LinearLayout.LayoutParams(Ui.dp(context, Theme.MAPS_SIDE_TEXT_DP), Theme.WINDOW_WRAP);
+            side.leftMargin = Ui.dp(context, Theme.TARGET_GAP_DP);
+            line.addView(Ui.text(context, "App update required for this map", false, true), side);
         } else {
-            TextView dlBtn = Ui.button(context, "Download", true, new Runnable() {
+            TextView dlBtn = Ui.button(context, MapsLayout.DOWNLOAD, true, new Runnable() {
                 @Override
                 public void run() {
                     downloadPack(r);
                 }
             });
             dlBtn.setEnabled(busyId == null);
-            row.addView(dlBtn, Ui.wrap(context, false));
+            line.addView(dlBtn, Ui.wrap(context, true));
         }
-        c.addView(row);
+        c.addView(line, new LinearLayout.LayoutParams(-1, Theme.WINDOW_WRAP));
         return c;
     }
 
     private void handleRemove(PackMeta p) {
+        if (p.bundled && MapsLayout.guarded(Anim.now(), toggledAt)) {
+            return;
+        }
         long now = Anim.now();
-        if (!p.id.equals(confirmRemoveId) || now - confirmRemoveAt > Theme.MAP_CONFIRM_MS) {
+        int tap = MapsLayout.confirmTap(p.id.equals(confirmRemoveId), now, confirmRemoveAt);
+        if (tap == MapsLayout.TAP_ARM) {
             confirmRemoveId = p.id;
             confirmRemoveAt = now;
             render();
             return;
         }
+        if (tap == MapsLayout.TAP_IGNORED) {
+            return;
+        }
         confirmRemoveId = null;
         if (p.bundled) {
+            toggledAt = Anim.now();
             prefs.putBool(SettingsCodec.MAP_BUNDLED_OFF, true);
             notice = "Bundled SG + MY disabled";
         } else {
             store.remove(p.id);
             notice = "Removed " + p.name;
         }
+        // The card and the storage line go at once; the map is read behind them
+        render();
         reloadAsync();
     }
 
@@ -487,7 +658,7 @@ final class MapsPage {
                                                 } else {
                                                     busyText = "Downloading " + formatBytes(done);
                                                 }
-                                                render();
+                                                step();
                                             }
                                         }
                                     });
@@ -498,7 +669,7 @@ final class MapsPage {
                         public void run() {
                             if (remote.id.equals(busyId)) {
                                 busyText = "Verifying and installing...";
-                                render();
+                                step();
                             }
                         }
                     });
@@ -570,6 +741,10 @@ final class MapsPage {
     static boolean hasUpdate(PackMeta installed, PackMeta remote) {
         if (installed == null || remote == null || installed.bundled) {
             return false;
+        }
+        // The corrected pack counts its own country's roads, whatever the dates (R47)
+        if (remote.homeRoadCount >= 0 && installed.homeRoadCount < 0) {
+            return true;
         }
         if (remote.dataDate > installed.dataDate) {
             return true;

@@ -737,3 +737,14 @@ java/util/zip/ZipInputStream#close
 java/util/zip/ZipInputStream#closeEntry
 java/util/zip/ZipInputStream#getNextEntry
 java/util/zip/ZipInputStream#read
+# 1.1.1 edit list (release-1-1-1 brief 03): a touch on the list stops the groups moving under the finger when answers arrive
+android/widget/ListView#dispatchTouchEvent
+# 1.1.1 edit check (release-1-1-1 R37): the heap limit and the heap in use, both read only, before another map is loaded (Runtime stays denied)
+android/app/ActivityManager#getMemoryClass
+android/os/Debug#getRuntimeStat
+
+# release-1-1-1 brief 31: a map read refuses to run on the main thread (Looper#isCurrentThread); a map already in memory is found
+# again without keeping it there (WeakReference).
+android/os/Looper#isCurrentThread
+java/lang/ref/WeakReference#<init>
+java/lang/ref/WeakReference#get

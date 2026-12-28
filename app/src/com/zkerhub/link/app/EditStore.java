@@ -31,7 +31,10 @@ import java.util.zip.CRC32;
  */
 final class EditStore {
     static final int MIN_KMH = 5;
-    static final int MAX_KMH = 150;
+    /** The highest limit the owner can set: the highest posted one we know of (UAE). */
+    static final int MAX_KMH = 160;
+    /** The highest original limit an edit keeps: a map's limit is one byte. */
+    static final int MAX_ORIGINAL_KMH = 255;
     static final int STEP_KMH = 5;
     static final int MAX_EDITS = 2000;
 
@@ -513,7 +516,7 @@ final class EditStore {
         int original = Integer.parseInt(f[1]);
         int limit = Integer.parseInt(f[2]);
         int date = Integer.parseInt(f[3]);
-        if (!valid(limit) || original < 0 || original > MAX_KMH) {
+        if (!valid(limit) || original < 0 || original > MAX_ORIGINAL_KMH) {
             return null;
         }
         String[] ids = f[4].split(",");

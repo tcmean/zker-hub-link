@@ -3,7 +3,7 @@ package com.zkerhub.link.app;
 /**
  * The stored keys each Settings page owns, for its "Reset section" button (DECISIONS S83, S124b 3, settings-structure SS1 to SS3). No key is in two
  * sections, and the saved looks, the rail's place, its hidden state and the theme are in none: a section Reset never touches another page. App
- * owns no keys; "Reset all settings" stays there. Layout owns only its "Car blockage" switch (L4); its own "Reset area" button puts the area and the open mode's sign
+ * owns no keys; "Reset all settings" stays there. Layout owns only its "Car blockage" switch (L4); its own "Reset layout" button puts the area and the open mode's sign
  * back (S129). Speed limit's HUD page does not reset the sign's place: places are put back on Layout (SS3). Sign and Edge share the stored looks (one
  * text for the screen look and one for the HUD look), so none of them owns a look key: each owns the look's fields it shows ({@link #fieldsOf}),
  * and its Reset puts only those fields back to the default look's values. The two power-bar directions are written, not removed: a removed key

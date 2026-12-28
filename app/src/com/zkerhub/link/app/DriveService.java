@@ -326,6 +326,7 @@ public final class DriveService extends Service {
                     public void run() {
                         switchingToPack = null;
                         if (controller != null) {
+                            controller.reading(false);
                             controller.setMap(limits);
                         }
                         if (cameras != null) {
@@ -337,6 +338,10 @@ public final class DriveService extends Service {
             }
         };
         MapCache.addListener(packListener);
+        // A read that ended before the listener was there
+        controller.reading(MapCache.waiting());
+        controller.setMap(MapCache.limits(this));
+        cameras.setFile(MapCache.cameras(this));
         window = new RailWindow(this);
         placer = new RailPlacer(this, window, prefs, new Runnable() {
             @Override
@@ -1071,6 +1076,8 @@ public final class DriveService extends Service {
 
     /** Auto-switches to another installed regional pack if GPS crosses clearly past a border (with hysteresis). */
     private void checkRegionForGps() {
+        // A drive without a map asks again, one map enabled or many: after memory ran out the holder reads once a minute at most (R70 c)
+        MapCache.limits(this);
         if (!prefs.mapAutoSwitch()) {
             return;
         }
@@ -1083,8 +1090,7 @@ public final class DriveService extends Service {
         if (loc == null) {
             return;
         }
-        PackStore store = PackStore.open(getFilesDir());
-        java.util.List<PackMeta> installed = store.installed(prefs.mapBundledOff(), MapCache.bundledMeta(this));
+        java.util.List<PackMeta> installed = MapCache.choosable(this);
         if (installed.size() <= 1) {
             return;
         }
@@ -1094,10 +1100,18 @@ public final class DriveService extends Service {
             return;
         }
         switchingToPack = want;
+        final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
         Thread t = new Thread(new Runnable() {
             @Override
             public void run() {
                 MapCache.switchTo(DriveService.this, want);
+                // A switch that failed tells nobody: asked again later, not held back for good
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        switchingToPack = null;
+                    }
+                });
             }
         });
         t.setDaemon(true);

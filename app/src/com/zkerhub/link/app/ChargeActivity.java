@@ -41,6 +41,7 @@ public final class ChargeActivity extends Activity {
     private ChargeStatus status;
     private ChargeLog log;
     private boolean night;
+    private int opacity;
     private float createDensity;
     private int createDensityDpi;
     private float builtDensity;
@@ -132,7 +133,14 @@ public final class ChargeActivity extends Activity {
     private void applyTheme() {
         Options o = app.options();
         night = Theme.nightFor(o.theme, getResources().getConfiguration().uiMode);
+        opacity = o.opacity;
         Theme.apply(night, o.opacity);
+    }
+
+    /** The appearance was changed in Settings, over this screen: no configuration change says so. */
+    private boolean appearanceDiffers() {
+        Options o = app.options();
+        return Theme.nightFor(o.theme, getResources().getConfiguration().uiMode) != night || o.opacity != opacity;
     }
 
     /* ------------------------------------------------------------------ the page */
@@ -876,7 +884,11 @@ public final class ChargeActivity extends Activity {
         super.onResume();
         AppStart.resumed(this, null);
         inFront = true;
-        if (builtMetricsDiffer() || tab == HISTORY && Double.compare(builtCapacity, todayCapacity()) != 0) {
+        boolean repaint = appearanceDiffers();
+        if (repaint) {
+            applyTheme();
+        }
+        if (repaint || builtMetricsDiffer() || tab == HISTORY && Double.compare(builtCapacity, todayCapacity()) != 0) {
             build();
         } else if (tab == THIS && side != null) {
             snapNext = true;

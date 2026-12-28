@@ -292,6 +292,30 @@ public final class ProbeTests {
                 () -> com.zkerhub.link.app.HudBsmTests.runAll(probeDir));
         run("about credits (release): every NOTICE source is on the About page, the short credits name OSM and the datasets, Licence, Safety and Not affiliated cards",
                 () -> com.zkerhub.link.app.AboutCreditsTests.runAll(probeDir));
+        run("1.1.1: the test builds switch, the bundled map's parts, the edit list states, credits and version (release-1-1-1 brief 03)",
+                () -> com.zkerhub.link.app.Update111Tests.runAll(probeDir));
+        run("1.1.3: speed limits above 150 km/h, from the map file to the sign (release-1-1-3 brief 01)",
+                com.zkerhub.link.app.LimitCapTests::runAll);
+        run("1.1.2: Gear tones and the Display pages at full width, the gear tabs, the Layout page's arrangement, one changelog entry (release-1-1-1 briefs 49, 51, 52)",
+                () -> com.zkerhub.link.app.DisplayWideTests.runAll(probeDir));
+        run("build 1010102: a map without speed cameras, words without regions, the Disable guard, the same camera file again (release-1-1-1 brief 44)",
+                () -> com.zkerhub.link.app.NoCamerasTests.runAll(probeDir));
+        run("superseded downloads: a broken or older Singapore or Peninsular Malaysia pack is not used over the bundled map (release-1-1-1 brief 13)",
+                () -> com.zkerhub.link.app.SupersededTests.runAll(probeDir));
+        run("emulator finds: edit texts whole, repaint on return, one number format, no repeated region name (release-1-1-1 brief 15)",
+                () -> com.zkerhub.link.app.Emulator15Tests.runAll(probeDir));
+        run("the Undo bar of Map and corrections stays away once its time is over (R52, release-1-1-1 brief 20)",
+                () -> com.zkerhub.link.app.UndoShowTests.runAll(probeDir));
+        run("no map is read or waited for on the main thread (R61, release-1-1-1 brief 31)",
+                () -> com.zkerhub.link.app.MapOffMainTests.runAll(probeDir));
+        run("the loading text of Map and corrections and the build count (R62 to R64, release-1-1-1 briefs 33, 34)",
+                () -> com.zkerhub.link.app.LoadingBuildTests.runAll(probeDir));
+        run("review of the map reading: listeners, a switched-off map, memory, the source line, the stored choice (R66, release-1-1-1 brief 36)",
+                () -> com.zkerhub.link.app.Rework36Tests.runAll(probeDir));
+        run("the Maps page's layout (R67, R68, release-1-1-1 brief 38)",
+                () -> com.zkerhub.link.app.Maps38Tests.runAll(probeDir));
+        run("the last fixes of 1010101 (R70, release-1-1-1 brief 41)",
+                () -> com.zkerhub.link.app.Last41Tests.runAll(probeDir));
         System.out.println();
         System.out.println(passed + " passed, " + failures.size() + " failed");
         for (String f : failures) {
@@ -5213,7 +5237,7 @@ public final class ProbeTests {
         APP_NON_UI.put("QrMatrix", "pure-Java ISO 18004 QR code encoder: Reed-Solomon and QR matrix maths, no looks");
         APP_NON_UI.put("CarFeed", "the car's sensor IDs, gear codes and the m/s to km/h factor: data, not looks");
         APP_NON_UI.put("QuickItems", "the 13 quick-button items: volume and margin steps, item counts and list sizes are rules, not looks");
-        APP_NON_UI.put("EditStore", "the owner's corrections: limit range 5 to 150, step 5, the cap of 2000 edits and the file format");
+        APP_NON_UI.put("EditStore", "the owner's corrections: limit range 5 to 160, step 5, the cap of 2000 edits and the file format");
         APP_NON_UI.put("MetricsLog", "the developer metrics log: the 20 kept and the digits of a printed number, no look");
         APP_NON_UI.put("StorageInfo", "developer storage and cache size helper: byte units and depth cap, no look");
         APP_NON_UI.put("Corrections", "stretches under a tap, road search and the cap on its results: rules on map data, no looks");

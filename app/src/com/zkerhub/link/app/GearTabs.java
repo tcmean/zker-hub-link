@@ -6,8 +6,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * The folder tabs of the Gear tones page in each-gear mode (settings-tidy G4): one tab per gear, the open one marked, drawn as the Look page's Screen and HUD tabs. Which gear is open is
- * page state: a tap only tells the page, and nothing here stores anything. The Settings top bar's own tabs stay feature tabs (U22), which is why these are not built in the screen.
+ * The folder tabs of the Gear tones page in each-gear mode (settings-tidy G4): equal tabs, one per gear, across the panel, the open one filled as the top bar's open tab (R82). Which gear is
+ * open is page state: a tap only tells the page, and nothing here stores anything. The Settings top bar's own tabs stay feature tabs (U22), which is why these are not built in the screen.
  */
 final class GearTabs {
     /** What the page does when a tab is tapped. */
@@ -33,7 +33,10 @@ final class GearTabs {
                     pick.to(which);
                 }
             });
-            strip.addView(tab[g], Ui.wrap(context, g > 0));
+            // Every tab as high as the highest (a match-parent child takes no baseline), so their bottoms lie on the one line
+            LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(0, Theme.WINDOW_FILL, 1f);
+            at.leftMargin = g > 0 ? Ui.dpk(context, Theme.TARGET_GAP_DP) : 0;
+            strip.addView(tab[g], at);
         }
     }
 
@@ -47,7 +50,7 @@ final class GearTabs {
             if (!texts[g].contentEquals(tab[g].getText())) {
                 tab[g].setText(texts[g]);
             }
-            Ui.markTab(context, tab[g], g == open);
+            Ui.markGearTab(context, tab[g], g == open);
         }
     }
 }

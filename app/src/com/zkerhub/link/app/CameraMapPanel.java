@@ -191,6 +191,27 @@ final class CameraMapPanel {
         host.cameraClosed();
     }
 
+    /** Takes over the sheet of the panel the page had before it was built again, with what was entered and not saved. */
+    void takeOver(CameraMapPanel old) {
+        if (old == null || !old.visible) {
+            return;
+        }
+        moving = old.moving;
+        addingNew = old.addingNew;
+        sourceId = old.sourceId;
+        sourceBuiltIn = old.sourceBuiltIn;
+        sourceMuted = old.sourceMuted;
+        pendingLatE6 = old.pendingLatE6;
+        pendingLonE6 = old.pendingLonE6;
+        pendingType = old.pendingType;
+        pendingBearing = old.pendingBearing;
+        pendingRoad = old.pendingRoad;
+        pendingSide = old.pendingSide;
+        visible = true;
+        scroll.setVisibility(View.VISIBLE);
+        refreshUi();
+    }
+
     /** Opens the sheet for a newly placed camera from a map tap. */
     void showNew(MapCameraPlacement.Placement p) {
         addingNew = true;

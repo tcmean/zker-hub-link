@@ -235,6 +235,10 @@ final class Ui {
         t.setOnTouchListener(new View.OnTouchListener() {
             @Override
             public boolean onTouch(View v, MotionEvent e) {
+                // The open gear keeps its fill under a finger
+                if (t.getTag() == OPEN_GEAR) {
+                    return false;
+                }
                 int a = e.getActionMasked();
                 boolean chosen = Boolean.TRUE.equals(t.getTag());
                 if (a == MotionEvent.ACTION_DOWN) {
@@ -266,6 +270,34 @@ final class Ui {
         t.setTag(chosen);
         t.setBackground(tabBackground(c, chosen ? Theme.tabChosen : Theme.tabRest, chosen, true));
         t.setTextColor(chosen ? Theme.onAccent : Theme.pageMuted);
+    }
+
+    /** The tag of the open gear's tab, which {@link #tab}'s touch leaves alone. */
+    private static final Object OPEN_GEAR = new Object();
+
+    /**
+     * A Gear tones tab (R82): the open one looks like the open tab of the top bar, the accent with its ink fading at the bottom into the panel's own
+     * colour, over the panel's top border; the others are the recessed folder tabs, whose own bottom border lies on that line (R81).
+     */
+    static void markGearTab(Context c, TextView t, boolean chosen) {
+        t.setTag(chosen ? OPEN_GEAR : Boolean.FALSE);
+        if (chosen) {
+            int hold = dp(c, Theme.APP_TOUCH_DP) * Theme.TAB_FADE_HOLD_PCT / Theme.PERCENT;
+            GradientDrawable fade = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {Theme.accent, Theme.surface});
+            LayerDrawable open = new LayerDrawable(new Drawable[] {tabShape(c, Theme.accent, false), fade});
+            open.setLayerInset(1, 0, hold, 0, 0);
+            t.setBackground(open);
+        } else {
+            t.setBackground(tabBackground(c, Theme.tabRest, false, false));
+        }
+        t.setTextColor(chosen ? Theme.onAccent : Theme.pageMuted);
+    }
+
+    /** A folder panel's place under its tabs: full width, its top border under the tabs' bottom edge, so the closed tabs' borders lie on it. */
+    static LinearLayout.LayoutParams onPanelEdge(Context c) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(Theme.WINDOW_FILL, Theme.WINDOW_WRAP);
+        p.topMargin = -dp(c, Theme.FOLDER_BORDER_DP);
+        return p;
     }
 
     /** The folder panel (S114): the surface fill, the border and the inset; the top left corner is square under the tabs. */
@@ -453,6 +485,23 @@ final class Ui {
             @Override
             protected void onDraw(Canvas canvas) {
                 icons.feature(canvas, kind, 0, 0, side, colour);
+            }
+        };
+    }
+
+    /** The warning triangle of an edit that stopped working (release-1-1-1 R14). */
+    static View warningIcon(Context c) {
+        final Icons icons = new Icons();
+        final int side = dp(c, Theme.ICON_LARGE_DP);
+        return new View(c) {
+            @Override
+            protected void onMeasure(int widthSpec, int heightSpec) {
+                setMeasuredDimension(side, side);
+            }
+
+            @Override
+            protected void onDraw(Canvas canvas) {
+                icons.warning(canvas, side, Theme.warnInk);
             }
         };
     }
@@ -704,6 +753,25 @@ final class Ui {
     /** A button of an overlay used while driving (the quick panel): at least 56 dp high, 22 sp text, as before the app screens got smaller. */
     static TextView overlayButton(Context c, String s, boolean filled, final Runnable action) {
         return button(c, s, filled, action, true);
+    }
+
+    /** A raised button with its edge in {@code edge}, for a card of another colour than the rest (R68 3). */
+    static TextView edgedButton(final Context c, String s, final int edge, Runnable action) {
+        final TextView b = button(c, s, false, action);
+        b.setBackground(appEdged(c, Theme.raised, edge));
+        b.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, MotionEvent e) {
+                int a = e.getActionMasked();
+                if (a == MotionEvent.ACTION_DOWN) {
+                    b.setBackground(appEdged(c, Theme.line, edge));
+                } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+                    b.setBackground(appEdged(c, Theme.raised, edge));
+                }
+                return false;
+            }
+        });
+        return b;
     }
 
     private static TextView button(Context c, String s, boolean filled, final Runnable action, final boolean overlay) {

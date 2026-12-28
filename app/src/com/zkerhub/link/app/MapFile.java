@@ -7,18 +7,9 @@ final class MapFile {
     private MapFile() {
     }
 
-    /** The active parsed map, shared via {@link MapCache}, or null when missing or damaged. */
+    /** The active parsed map, shared via {@link MapCache}; null while it is being read, and when missing or damaged. Never waits. */
     static OsmLimits load(Context context) {
         return MapCache.limits(context);
-    }
-
-    /** Loads the map for a specific pack ID (reusing {@link MapCache} if it is already active). */
-    static OsmLimits load(Context context, String packId) {
-        if (packId == null || packId.equals(MapCache.activeId(context))) {
-            return MapCache.limits(context);
-        }
-        MapCache.LoadedPack loaded = MapCache.loadPack(context, packId);
-        return loaded == null ? null : loaded.limits;
     }
 
     /** The country/state background placed in the metres of {@code geometry} for the active pack, or null when missing. */

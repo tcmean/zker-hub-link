@@ -1,10 +1,13 @@
 package com.zkerhub.link.app;
 
 import android.content.Context;
+import android.os.Looper;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,13 +23,26 @@ final class MapCache {
     }
 
     private static final List<Listener> listeners = new ArrayList<>();
-    private static String activeId;
-    private static PackMeta activeMeta;
-    private static OsmLimits activeLimits;
-    private static CameraFile activeCameras;
-    private static String cameraError;
-    private static boolean loaded;
+    /** Its own lock: the map's numbers are asked for on the main thread and must not wait. */
+    private static final Object META = new Object();
     private static PackMeta bundledMetaCache;
+    private static List<PackMeta.Part> bundledPartsCache;
+    private static final MapHolder HOLDER = new MapHolder(new MapHolder.Main() {
+        @Override
+        public boolean here() {
+            return Looper.getMainLooper().isCurrentThread();
+        }
+
+        @Override
+        public long now() {
+            return Anim.now();
+        }
+    }, new MapHolder.Published() {
+        @Override
+        public void published(LoadedPack now) {
+            tell(now);
+        }
+    });
 
     private MapCache() {
     }
@@ -37,82 +53,182 @@ final class MapCache {
         }
     }
 
+    static synchronized int listenerCount() {
+        return listeners.size();
+    }
+
     static synchronized void removeListener(Listener l) {
         listeners.remove(l);
     }
 
-    /** Returns metadata for the bundled SG+MY fallback in {@code res/raw/}. */
-    static synchronized PackMeta bundledMeta(Context context) {
-        if (bundledMetaCache != null) {
+    /** Returns metadata for the bundled SG+MY fallback in {@code res/raw/}; no map is read, only the camera file's header. */
+    static PackMeta bundledMeta(Context context) {
+        synchronized (META) {
+            if (bundledMetaCache == null) {
+                int[] head = bundledCameraHead(context);
+                bundledMetaCache = PackMeta.bundled(head == null ? 0 : head[1], 0, head == null ? 0 : head[0]);
+            }
             return bundledMetaCache;
         }
-        int date = 0;
-        int roads = 0;
-        int cams = 0;
-        if (activeMeta != null && activeMeta.bundled && activeLimits != null) {
-            date = activeLimits.dataDate();
-            roads = activeLimits.recordCount();
-            cams = activeCameras == null ? 0 : activeCameras.count();
-        } else {
-            // Read lightweight camera count/date without keeping full limits if not loaded yet
-            CameraFile cf = loadBundledCameras(context);
-            if (cf != null) {
-                cams = cf.count();
-                date = cf.osmDate();
-            }
-        }
-        bundledMetaCache = PackMeta.bundled(date, roads, cams);
-        return bundledMetaCache;
     }
 
-    /** Ensures the active pack is loaded (preferring the stored/GPS-matched installed pack, falling back to bundled SG+MY). */
-    static synchronized void ensureLoaded(Context context) {
-        if (loaded) {
+    /** Singapore and Peninsular Malaysia inside the bundled map; empty when bundled_maps.json is missing or damaged. */
+    static List<PackMeta.Part> bundledParts(Context context) {
+        synchronized (META) {
+            if (bundledPartsCache == null) {
+                bundledPartsCache = readBundledParts(context);
+            }
+            return bundledPartsCache;
+        }
+    }
+
+    private static List<PackMeta.Part> readBundledParts(Context context) {
+        int id = context.getResources().getIdentifier("bundled_maps", "raw", context.getPackageName());
+        if (id == 0) {
+            return new ArrayList<>();
+        }
+        try (InputStream in = context.getResources().openRawResource(id)) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[Theme.READ_BUFFER_BYTES];
+            for (int n = in.read(buf); n != -1; n = in.read(buf)) {
+                out.write(buf, 0, n);
+            }
+            return PackMeta.parseBundled(new String(out.toByteArray(), StandardCharsets.UTF_8));
+        } catch (IOException | RuntimeException e) {
+            return new ArrayList<>();
+        }
+    }
+
+    /** The maps that may be chosen or listed to choose from: installed, without the superseded downloads (R46). */
+    static List<PackMeta> choosable(Context context) {
+        return PackStore.open(context.getFilesDir()).choosable(new AppPrefs(context).mapBundledOff(), bundledMeta(context), bundledParts(context));
+    }
+
+    /** Starts reading the active pack if nothing has yet (preferring the stored/GPS-matched installed pack); never waits. */
+    private static void ask(Context context) {
+        if (HOLDER.started()) {
+            // Only after memory ran out, and at most once a minute, does this read
+            HOLDER.ask(null, source(context));
             return;
         }
         AppPrefs prefs = new AppPrefs(context);
         PackStore store = PackStore.open(context.getFilesDir());
-        List<PackMeta> installed = store.installed(prefs.mapBundledOff(), bundledMeta(context));
         String storedId = prefs.mapActiveId();
         CarInputs.Fix approx = prefs.mapAutoSwitch() ? ApproxLocation.cached(context) : null;
         double lat = approx != null ? approx.lat : Double.NaN;
         double lon = approx != null ? approx.lon : Double.NaN;
-        String chosen = RegionSelector.pick(lat, lon, storedId, installed);
-        loadPackLocked(context, store, chosen, installed);
+        String chosen = store.choose(lat, lon, storedId, prefs.mapBundledOff(), bundledMeta(context), bundledParts(context));
+        HOLDER.ask(chosen, source(context));
     }
 
-    static synchronized OsmLimits limits(Context context) {
-        ensureLoaded(context);
-        return activeLimits;
+    /** The active map, or null while it is being read and when there is none. */
+    static OsmLimits limits(Context context) {
+        ask(context);
+        LoadedPack now = HOLDER.current();
+        return now == null ? null : now.limits;
     }
 
-    static synchronized CameraFile cameras(Context context) {
-        ensureLoaded(context);
-        return activeCameras;
+    static CameraFile cameras(Context context) {
+        ask(context);
+        LoadedPack now = HOLDER.current();
+        return now == null ? null : now.cameras;
     }
 
-    static synchronized String cameraError(Context context) {
-        ensureLoaded(context);
-        return cameraError;
+    static String cameraError(Context context) {
+        ask(context);
+        LoadedPack now = HOLDER.current();
+        return now != null ? now.cameraError : HOLDER.none() ? "No map pack installed" : null;
     }
 
-    static synchronized PackMeta activeMeta(Context context) {
-        ensureLoaded(context);
-        return activeMeta;
+    static PackMeta activeMeta(Context context) {
+        ask(context);
+        LoadedPack now = HOLDER.current();
+        return now == null ? null : now.meta;
     }
 
-    static synchronized String activeId(Context context) {
-        ensureLoaded(context);
-        return activeId;
+    /** Known without the map being there. */
+    static String activeId(Context context) {
+        ask(context);
+        return HOLDER.id();
     }
 
-    /** Loads a specific pack (either active or for Map Editor browsing) without changing {@link #activeId} unless {@code makeActive}. */
+    /** True while the first map is being read. */
+    static boolean waiting() {
+        return HOLDER.waiting();
+    }
+
+    /** A specific pack (the active one, or for Map Editor browsing), without changing the active one. Waits: never on the main thread. */
     static LoadedPack loadPack(Context context, String packId) {
+        return HOLDER.get(packId == null ? PackMeta.BUNDLED_ID : packId, source(context));
+    }
+
+    /** The roads held here for a pack, or null: never loads. */
+    static OsmLimits held(String packId) {
+        LoadedPack now = HOLDER.current();
+        return now != null && packId.equals(now.meta.id) ? now.limits : null;
+    }
+
+    /** The size of a pack's limits file. */
+    static long limitsBytes(Context context, String packId) throws IOException {
+        if (!PackMeta.BUNDLED_ID.equals(packId)) {
+            return new File(PackStore.open(context.getFilesDir()).packDir(packId), PackStore.FILE_LIMITS).length();
+        }
+        int id = context.getResources().getIdentifier("limits", "raw", context.getPackageName());
+        try (InputStream in = context.getResources().openRawResource(id)) {
+            // An asset stream says all that is left of it
+            return in.available();
+        }
+    }
+
+    /** The roads of one pack alone; null when the bundled map cannot be read. Waits: never on the main thread. */
+    static OsmLimits limitsOf(Context context, String packId) throws IOException {
+        return HOLDER.roads(packId, source(context));
+    }
+
+    private static MapHolder.Source source(final Context context) {
+        return new MapHolder.Source() {
+            @Override
+            public String stamp(String id) {
+                if (PackMeta.BUNDLED_ID.equals(id)) {
+                    return "";
+                }
+                File dir = PackStore.open(context.getFilesDir()).packDir(id);
+                File limits = new File(dir, PackStore.FILE_LIMITS);
+                return limits.length() + " " + limits.lastModified() + " " + new File(dir, PackStore.FILE_CAMERAS).lastModified();
+            }
+
+            @Override
+            public LoadedPack load(String id) {
+                return read(context, id);
+            }
+
+            @Override
+            public OsmLimits roads(String id) throws IOException {
+                if (PackMeta.BUNDLED_ID.equals(id)) {
+                    return loadBundledLimits(context);
+                }
+                try (InputStream in = new FileInputStream(new File(PackStore.open(context.getFilesDir()).packDir(id), PackStore.FILE_LIMITS))) {
+                    return OsmLimits.load(in);
+                }
+            }
+
+            @Override
+            public String fallback() {
+                List<PackMeta> installed = choosable(context);
+                return installed.isEmpty() ? null : installed.get(0).id;
+            }
+        };
+    }
+
+    private static LoadedPack read(Context context, String packId) {
         PackStore store = PackStore.open(context.getFilesDir());
-        if (PackMeta.BUNDLED_ID.equals(packId) || packId == null) {
+        if (PackMeta.BUNDLED_ID.equals(packId)) {
             OsmLimits lim = loadBundledLimits(context);
             CameraFile cam = loadBundledCameras(context);
             PackMeta meta = PackMeta.bundled(lim == null ? 0 : lim.dataDate(), lim == null ? 0 : lim.recordCount(), cam == null ? 0 : cam.count());
+            synchronized (META) {
+                bundledMetaCache = meta;
+            }
             return new LoadedPack(meta, lim, cam, cam == null ? "Camera file unavailable" : null);
         }
         PackMeta meta = store.readInstalled(packId);
@@ -129,7 +245,7 @@ final class MapCache {
             lim = null;
         }
         try (InputStream in = new FileInputStream(new File(dir, PackStore.FILE_CAMERAS))) {
-            cam = CameraFile.load(in);
+            cam = CameraFile.load(in, meta.camerasFormat);
         } catch (IOException | RuntimeException e) {
             err = e.getMessage() == null ? "Camera file error" : e.getMessage();
         }
@@ -164,102 +280,46 @@ final class MapCache {
         }
     }
 
-    /** Switches the active pack (persists choice, loads pack, notifies listeners). */
+    /**
+     * Switches the active pack and persists the choice; listeners are told when it is there, and the one before stays in use until
+     * then. Waits: never on the main thread.
+     */
     static void switchTo(Context context, String packId) {
-        AppPrefs prefs = new AppPrefs(context);
+        final AppPrefs prefs = new AppPrefs(context);
         PackStore store = PackStore.open(context.getFilesDir());
-        List<PackMeta> installed;
-        synchronized (MapCache.class) {
-            installed = store.installed(prefs.mapBundledOff(), bundledMeta(context));
-        }
-        LoadedPack next = loadPack(context, packId);
-        if (next == null && !installed.isEmpty()) {
-            next = loadPack(context, installed.get(0).id);
-        }
-        List<Listener> snap;
-        PackMeta meta;
-        OsmLimits lim;
-        CameraFile cam;
-        synchronized (MapCache.class) {
-            loaded = true;
-            if (next != null) {
-                activeId = next.meta.id;
-                activeMeta = next.meta;
-                activeLimits = next.limits;
-                activeCameras = next.cameras;
-                cameraError = next.cameraError;
-                if (next.meta.bundled) {
-                    bundledMetaCache = next.meta;
+        // A download that is set aside, a just installed one too, gives way to the bundled map (R46)
+        packId = store.standIn(packId, prefs.mapBundledOff(), bundledParts(context));
+        final String asked = packId;
+        HOLDER.want(asked, source(context), new Runnable() {
+            @Override
+            public void run() {
+                if (asked != null) {
+                    prefs.putString(SettingsCodec.MAP_ACTIVE_ID, asked);
                 }
-            } else {
-                activeId = null;
-                activeMeta = null;
-                activeLimits = null;
-                activeCameras = null;
-                cameraError = "No map pack installed";
             }
-            meta = activeMeta;
-            lim = activeLimits;
-            cam = activeCameras;
-            snap = new ArrayList<>(listeners);
-        }
-        if (meta != null) {
-            prefs.putString(SettingsCodec.MAP_ACTIVE_ID, meta.id);
-        }
-        for (Listener l : snap) {
-            l.onPackChanged(meta, lim, cam);
-        }
+        });
     }
 
-    /** Reloads the active pack from disk/prefs (called after download, update, remove, or bundled toggle). */
+    /** Reloads the active pack from disk/prefs (called after download, update, remove, or bundled toggle). Waits: never on the main thread. */
     static void reload(Context context) {
         AppPrefs prefs = new AppPrefs(context);
         PackStore store = PackStore.open(context.getFilesDir());
-        List<PackMeta> installed;
-        String current;
-        synchronized (MapCache.class) {
-            installed = store.installed(prefs.mapBundledOff(), bundledMeta(context));
-            current = activeId != null ? activeId : prefs.mapActiveId();
-        }
+        // The one asked for last, which may still be on its way
+        String current = HOLDER.wanted() != null ? HOLDER.wanted() : prefs.mapActiveId();
         CarInputs.Fix approx = prefs.mapAutoSwitch() ? ApproxLocation.cached(context) : null;
         double lat = approx != null ? approx.lat : Double.NaN;
         double lon = approx != null ? approx.lon : Double.NaN;
-        String target = RegionSelector.pick(lat, lon, current, installed);
+        String target = store.choose(lat, lon, current, prefs.mapBundledOff(), bundledMeta(context), bundledParts(context));
         switchTo(context, target);
     }
 
-    /** Clears in-memory cache (for tests). */
-    static synchronized void resetForTest() {
-        loaded = false;
-        activeId = null;
-        activeMeta = null;
-        activeLimits = null;
-        activeCameras = null;
-        cameraError = null;
-        bundledMetaCache = null;
-    }
-
-    private static void loadPackLocked(Context context, PackStore store, String chosen, List<PackMeta> installed) {
-        loaded = true;
-        LoadedPack next = chosen != null ? loadPack(context, chosen) : null;
-        if (next == null && !installed.isEmpty()) {
-            next = loadPack(context, installed.get(0).id);
+    private static void tell(LoadedPack now) {
+        List<Listener> snap;
+        synchronized (MapCache.class) {
+            snap = new ArrayList<>(listeners);
         }
-        if (next != null) {
-            activeId = next.meta.id;
-            activeMeta = next.meta;
-            activeLimits = next.limits;
-            activeCameras = next.cameras;
-            cameraError = next.cameraError;
-            if (next.meta.bundled) {
-                bundledMetaCache = next.meta;
-            }
-        } else {
-            activeId = null;
-            activeMeta = null;
-            activeLimits = null;
-            activeCameras = null;
-            cameraError = "No map pack installed";
+        for (Listener l : snap) {
+            l.onPackChanged(now == null ? null : now.meta, now == null ? null : now.limits, now == null ? null : now.cameras);
         }
     }
 
@@ -270,6 +330,18 @@ final class MapCache {
         }
         try (InputStream in = context.getResources().openRawResource(id)) {
             return OsmLimits.load(in);
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static int[] bundledCameraHead(Context context) {
+        int id = context.getResources().getIdentifier("sg_cameras", "raw", context.getPackageName());
+        if (id == 0) {
+            return null;
+        }
+        try (InputStream in = context.getResources().openRawResource(id)) {
+            return CameraFile.head(in);
         } catch (IOException | RuntimeException e) {
             return null;
         }

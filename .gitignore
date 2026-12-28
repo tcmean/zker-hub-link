@@ -36,6 +36,8 @@ tools/osm-limits/.cache/
 tools/speed-cameras/.cache/
 tools/maps/.cache/
 tools/maps/dist/
+tools/maps/reference/
+tools/maps/reference.part/
 
 # Private working files (also export-ignored in .gitattributes)
 /.dashboard-private/

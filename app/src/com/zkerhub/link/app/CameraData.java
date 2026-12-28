@@ -38,11 +38,24 @@ final class CameraData {
     static String statusLine(Context context, int userCount, int mutedCount) {
         CameraFile file = load(context);
         if (file == null) {
+            if (MapCache.waiting()) {
+                return "Loading map…";
+            }
             return lastError == null ? "Camera file unavailable" : lastError;
         }
+        return statusText(file.count(), file.buildDate(), userCount, mutedCount);
+    }
+
+    /** {@link #statusLine} for a map that is there. */
+    static String statusText(int count, int buildDate, int userCount, int mutedCount) {
         StringBuilder sb = new StringBuilder();
-        sb.append(file.count()).append(" cameras");
-        String date = formatDate(file.buildDate());
+        String date = formatDate(buildDate);
+        if (count == 0) {
+            sb.append("No speed cameras in this map");
+            date = "";
+        } else {
+            sb.append(count).append(" cameras");
+        }
         if (!date.isEmpty()) {
             sb.append(" (").append(date).append(")");
         }

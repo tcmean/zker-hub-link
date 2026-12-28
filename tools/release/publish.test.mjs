@@ -51,6 +51,8 @@ function setup({ mutate = () => {}, ghAuth = true, releaseExists = false } = {})
     fs.writeFileSync(path.join(bin, 'gh'),
         '#!/usr/bin/env bash\necho "gh $*" >> "$CALLS"\n' +
         '[ "$1 $2" = "auth status" ] && exit "${FAKE_AUTH:-0}"\n' +
+        // "release view --repo ..." (no tag) asks for the Latest release; FAKE_LATEST="" makes it fail
+        '[ "$1 $2 $3" = "release view --repo" ] && { [ -n "${FAKE_LATEST-v1.2.1}" ] || exit 1; echo "${FAKE_LATEST-v1.2.1}"; exit 0; }\n' +
         '[ "$1 $2" = "release view" ] && exit "${FAKE_VIEW:-1}"\n' +
         // keep what would be uploaded: the APK under its uploaded name, and the notes
         '[ "$1 $2" = "release create" ] && { mkdir -p "$CALLS.seen"; cp "$4" "$CALLS.seen/"; cp "${10}" "$CALLS.seen/notes"; }\nexit 0\n', { mode: 0o755 });
@@ -429,4 +431,81 @@ test('--dry-run --test changes nothing in dest and prints the push and pre-relea
     assert.equal(branch(dest), 'main');
     assert.equal(git(dest, ['status', '--porcelain']), '');
     assert.deepEqual(s.log().filter((l) => l.startsWith('git ') || l.startsWith('gh release create')), []);
+});
+
+// ---- R12: stable notes hold every section newer than the Latest release ----
+const sections = '## 1.2.3\nnew\n\n## 1.2.2\nskipped test build\n\n## 1.2.1\nalready released\n\n## 1.2.0\nold\n';
+const withSections = () => setup({
+    mutate: ({ repo, info, writeInfo }) => {
+        fs.writeFileSync(path.join(repo, 'app/res/raw/changelog.txt'), sections);
+        git(repo, ['add', '-A']);
+        git(repo, ['-c', 'user.name=t', '-c', 'user.email=t@example.test', 'commit', '-q', '-m', 'log']);
+        writeInfo({ ...info, commit: git(repo, ['rev-parse', '--short=7', 'HEAD']) });
+    },
+});
+const notesOf = (s) => fs.readFileSync(path.join(s.seen, 'notes'), 'utf8');
+
+test('stable notes: every section newer than the Latest release, newest first', () => {
+    const s = withSections();
+    const r = s.publish(['--dest', path.join(tmp(), 'public')], `${V}\n`);
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(notesOf(s), '## 1.2.3\nnew\n\n## 1.2.2\nskipped test build\n\n');
+    assert.ok(s.log().includes('gh release view --repo tcmean/zker-hub-link --json tagName --jq .tagName'));
+});
+
+test('stable notes: versions compare as numbers (1.2.10 is newer than 1.2.9)', () => {
+    const version = '1.2.10';
+    const s = setup({
+        mutate: ({ repo, info, writeInfo }) => {
+            fs.writeFileSync(path.join(repo, 'app/version.properties'), `versionName=${version}\n`);
+            fs.writeFileSync(path.join(repo, 'app/res/raw/changelog.txt'),
+                `## ${version}\nten\n\n## 1.2.9\nnine\n\n## 1.2.2\ntwo\n`);
+            fs.writeFileSync(path.join(repo, 'app/build', `zker-${version}.apk`), 'apk-bytes');
+            git(repo, ['add', '-A']);
+            git(repo, ['-c', 'user.name=t', '-c', 'user.email=t@example.test', 'commit', '-q', '-m', 'ten']);
+            writeInfo({ ...info, versionName: version, apk: `zker-${version}.apk`, commit: git(repo, ['rev-parse', '--short=7', 'HEAD']) });
+        },
+    });
+    const r = s.publish(['--dest', path.join(tmp(), 'public')], `${version}\n`, { FAKE_LATEST: 'v1.2.9' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(notesOf(s), '## 1.2.10\nten\n\n');
+});
+
+test('--test notes: its own section only, the Latest release is not asked', () => {
+    const s = withSections();
+    const r = s.publish(['--test', '--dest', exported()], `${V}\n`, { FAKE_LATEST: '' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.ok(notesOf(s).endsWith('releases/latest\n\n## 1.2.3\nnew\n\n'), notesOf(s));
+    assert.ok(!s.log().some((l) => l.startsWith('gh release view --repo')));
+});
+
+for (const [name, latest, pattern] of [
+    ['cannot be read', '', /Latest release .* cannot be read/],
+    ['is this version', `v${V}`, /not older/],
+    ['is newer', 'v1.3.0', /not older/],
+    ['has an unknown tag', 'nightly', /cannot be read/],
+]) {
+    test(`stable notes: stops when the Latest release ${name}`, () => {
+        const s = withSections();
+        const r = s.publish(['--dest', tmp()], `${V}\n`, { FAKE_LATEST: latest });
+        assert.notEqual(r.status, 0);
+        assert.match(r.stderr, pattern);
+        assert.deepEqual(acted(s.log()), []);
+    });
+}
+
+
+// R63: two builds of one version; build-info.json names the newer one, and that one is published.
+test('build 1 is published over build 0 of the same version', () => {
+    const one = `zker-hub-link-${V}-1020301.apk`;
+    const s = setup({
+        mutate: ({ repo, info, writeInfo }) => {
+            fs.writeFileSync(path.join(repo, 'app/build', one), 'apk-bytes-one');
+            writeInfo({ ...info, apk: one, versionCode: 1020301, sha256: crypto.createHash('sha256').update('apk-bytes-one').digest('hex') });
+        },
+    });
+    const r = s.publish(['--dry-run', '--dest', tmp()]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, new RegExp(one.replaceAll('.', '\\.')));
+    assert.ok(!r.stdout.includes(`zker-hub-link-${V}-1020300.apk`));
 });

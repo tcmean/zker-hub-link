@@ -47,9 +47,10 @@ FOREGROUND_SERVICE and QUERY_ALL_PACKAGES.
   background watch and made the support check reach every listed reading ID. 0.5.0 added the drive step, the Android
   car properties, the system app inventory and the unnamed-ID scan. 0.6.0 added the watch length choice (5, 10, 15 or
   30 minutes, widening the background exception from 5 to at most 30 minutes) and answering after the time limit.
-- **Build number** (`versionCode`): derived from `versionName` as MAJOR*1000000 + MINOR*10000 + PATCH*100
-  (0.20.78 gives 207800; MINOR and PATCH 0-99). It does not depend on git history, so a fresh clone builds the same number.
-  Raise `versionName` for every release so the car accepts the APK as an update.
+- **Build number** (`versionCode`): derived from `app/version.properties` as MAJOR*1000000 + MINOR*10000 + PATCH*100 +
+  `build` (1.1.1 with `build=1` gives 1010101; MINOR, PATCH and `build` 0-99). `build` counts the builds of one version:
+  raise it by one before every APK handed out, and set it back to 0 with a new `versionName`. It does not depend on git
+  history, so a fresh clone builds the same number. App > About shows it.
 - A build with uncommitted changes under `app/` gets `-dirty` in its file name and "(uncommitted changes)" on screen.
   Commit before building an APK for the car.
 

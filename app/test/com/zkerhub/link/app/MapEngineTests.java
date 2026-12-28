@@ -120,7 +120,7 @@ public final class MapEngineTests {
             run("M6: the editor finds a whole-way edit on each of its stretches (exact first, then the narrowest that overlaps)", MapEngineTests::editorFindsOverlap);
             run("M6: removing an edit gives back exactly the value the data gives (untagged Malaysia, untagged Singapore, tagged)", MapEngineTests::removalByValue);
             run("M9: a looped way's stretch is saved as its own two ranges, never the whole way; an edit of it stays off the stretches between", MapEngineTests::loopStretch);
-            run("M9: the real loop stretches 20803, 46731 and 51318: an edit covers their records and no other record of the way", MapEngineTests::realLoopStretches);
+            run("M9: the real loop stretches 24435, 117080 and 130829: an edit covers their records and no other record of the way", MapEngineTests::realLoopStretches);
             run("M9: Remove on a stretch takes only its metres out of a partial edit; the other stretches keep theirs", MapEngineTests::partialRemove);
             run("M9: range end is exclusive, the matched metre is clamped to its record, the holding edit is the narrowest one that holds the stretch", MapEngineTests::rangeEdges);
             run("M9: an edit from a metre to the way's end has its start checked on a rebuild", MapEngineTests::tailStartStatus);
@@ -140,7 +140,7 @@ public final class MapEngineTests {
             run("M10a: an old file's Undo is cleared by the upgrade (refuter-06's file)", MapEngineTests::m10aOldUndo);
             run("M10a: the sheet shows the day the limit was last changed; creation date and time stay", MapEngineTests::m10aChangedDate);
             run("M10 T10: a file without ids loads with ids and times in file order, saves, reloads and saves to the same bytes", MapEngineTests::m10OldFile);
-            run("row 19: limits.bin at most 5 MB (M8) and the background at most 300 KB; the real map has stretches", MapEngineTests::sizes);
+            run("row 19: limits.bin at most 7 MB (M8, R2) and the background at most 300 KB; the real map has stretches", MapEngineTests::sizes);
         } finally {
             deleteTree(work);
         }
@@ -798,15 +798,15 @@ public final class MapEngineTests {
         check(whole.ways.length == 1 && whole.to[0] == EditStore.WHOLE && whole.from[0] == 0, "a whole way is still the whole way");
     }
 
-    /** The three real loop stretches of refuter-04 (way 42477502 stretch 20803; stretches 46731 and 51318): an edit covers their records and no others of the way. */
+    /** The three real loop stretches of refuter-04 (way 42477502 stretch 24435; stretches 117080 and 130829): an edit covers their records and no others of the way. */
     static void realLoopStretches() throws Exception {
         try (java.io.InputStream in = Files.newInputStream(probeDir.resolve("res/raw/limits.bin"))) {
             OsmLimits real = OsmLimits.load(in);
             Corrections cor = new Corrections(real, new EditStore());
-            for (int id : new int[] {20803, 46731, 51318}) {
+            for (int id : new int[] {24435, 117080, 130829}) {
                 int[] records = real.stretchRecords(id);
                 long way = real.wayOf(records[0]);
-                if (id == 20803) {
+                if (id == 24435) {
                     eq(42477502L, way);
                 }
                 boolean gap = false;
@@ -1442,7 +1442,7 @@ public final class MapEngineTests {
 
     static void sizes() throws Exception {
         long bin = Files.size(probeDir.resolve("res/raw/limits.bin"));
-        check(bin <= 5_000_000L, "limits.bin is " + bin + " bytes");
+        check(bin <= 7_000_000L, "limits.bin is " + bin + " bytes");
         Path bg = probeDir.resolve("res/raw/mapbg.bin");
         check(Files.exists(bg), "the background file is in the raw resources");
         long bgSize = Files.size(bg);

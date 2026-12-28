@@ -51,7 +51,23 @@ public final class CameraFile {
     private final short[] bearing;
     private final long[] id;
 
-    private CameraFile(byte[] b) throws IOException {
+    /** The record count and the OSM date from the header alone, or null when it is not a camera file. */
+    static int[] head(InputStream in) throws IOException {
+        byte[] b = new byte[HEADER_BYTES];
+        for (int got = 0; got < HEADER_BYTES;) {
+            int n = in.read(b, got, HEADER_BYTES - got);
+            if (n < 0) {
+                return null;
+            }
+            got += n;
+        }
+        if (b[0] != 'S' || b[1] != 'G' || b[2] != 'C' || b[3] != 'M' || u16(b, 4) != VERSION) {
+            return null;
+        }
+        return new int[] {(int) u32(b, COUNT_AT), (int) u32(b, 20)};
+    }
+
+    private CameraFile(byte[] b, boolean emptyAllowed) throws IOException {
         if (b.length < HEADER_BYTES) {
             throw new IOException("Camera file is too short (" + b.length + " bytes)");
         }
@@ -63,7 +79,7 @@ public final class CameraFile {
             throw new IOException("Camera file version " + version + " is not supported (needs " + VERSION + ")");
         }
         long count = u32(b, COUNT_AT);
-        if (count == 0) {
+        if (count == 0 && !emptyAllowed) {
             throw new IOException("Camera file holds no cameras");
         }
         if (count > MAX_RECORDS || b.length != HEADER_BYTES + count * RECORD_BYTES) {
@@ -115,17 +131,26 @@ public final class CameraFile {
     }
 
     public static CameraFile parse(byte[] bytes) throws IOException {
-        return new CameraFile(bytes);
+        return new CameraFile(bytes, false);
     }
 
     public static CameraFile load(InputStream in) throws IOException {
+        return parse(bytes(in));
+    }
+
+    private static byte[] bytes(InputStream in) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream(BUFFER_BYTES);
         byte[] buf = new byte[BUFFER_BYTES];
         int n;
         while ((n = in.read(buf)) > 0) {
             out.write(buf, 0, n);
         }
-        return parse(out.toByteArray());
+        return out.toByteArray();
+    }
+
+    /** A pack's camera file: with no records it is valid only when its pack.json says so. */
+    static CameraFile load(InputStream in, int camerasFormat) throws IOException {
+        return new CameraFile(bytes(in), camerasFormat >= PackMeta.CAMERAS_FORMAT_EMPTY);
     }
 
     private static int u16(byte[] b, int at) {

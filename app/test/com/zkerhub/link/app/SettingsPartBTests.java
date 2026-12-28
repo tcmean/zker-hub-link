@@ -431,9 +431,9 @@ public final class SettingsPartBTests {
         check(code("SettingsActivity").split("SHOW_OVER_OWN", -1).length - 1 == 1, "Settings names the key once: the row");
         String applyRail = flat(member("DriveService", "private void applyRail()"));
         check(applyRail.contains("if(!window.show(view)){stopDrive();}elseif(quick!=null){quick.raise();}"), "the quick button is raised after the rail shows again");
-        // The row: first on Display > Rail, with its text
+        // The row: at the top of the second column of Display > Rail, with its text
         String rail = flat(member("SettingsActivity", "private void rail()"));
-        check(rail.startsWith("{add(widgets.toggle(\"ShowoverlayoverZkerHubLinkscreens\""), "the switch is the first row of Display > Rail");
+        check(rail.contains("rightFrom=joins.size();add(widgets.toggle(\"ShowoverlayoverZkerHubLinkscreens\""), "the switch is the first row of the right column of Display > Rail (R80)");
         check(code("SettingsActivity").contains("\"Sign, rail and power bar stay on while this app is open\""), "its sub-line");
     }
 
@@ -458,7 +458,7 @@ public final class SettingsPartBTests {
         eq("Top 5 · Left 4 · Bottom 7 · Right 6", HudLayout.insetLine(new int[] {4, 5, 6, 7}));
         String push = member("LayoutPage", "private void push()");
         check(push.contains("insetLine.setText(HudLayout.insetLine(insets));"), "the line follows every change");
-        check(flat(code("LayoutPage")).contains("left.addView(canvas,") && flat(code("LayoutPage")).contains("left.addView(insetLine,"), "the inset line sits in the canvas column under the canvas");
+        check(flat(code("LayoutPage")).contains("above.addView(statusLine,") && flat(code("LayoutPage")).contains("above.addView(insetLine,") && !flat(code("LayoutPage")).contains("left.addView(insetLine,"), "the inset line sits in the line above the canvas, not under it");
     }
 
     /** Every string passed to a note, in the source of the app. */
@@ -573,13 +573,15 @@ public final class SettingsPartBTests {
     }
 
     static void b7QuickGrid() throws Exception {
-        eq(2, Theme.QUICK_GRID_COLS);
+        eq(4, Theme.QUICK_GRID_COLS);
+        eq(5, Theme.QUICK_CHOICE_COLS);
+        check(flat(code("Widgets")).contains("finalChoiceRowdropGrid=newChoiceRow(context).grid(Theme.QUICK_CHOICE_COLS);"), "the choices are five across");
         String quick = member("SettingsActivity", "private void quick()");
         check(quick.contains("widgets.cycleGrid(\"Items\",names,"), "the items are one card");
         check(!quick.contains("widgets.cycle(\"Item"), "no card of one button for each item");
         check(quick.contains("names[i]=\"Item\"+(i+1);"), "each button is named Item n");
         String grid = member("Widgets", "LinearLayout cycleGrid(");
-        check(grid.contains("newChoiceRow(context).grid(Theme.QUICK_GRID_COLS)") && grid.contains("names[i]+\"·\"+face.of(i)"), "two columns of 'Item n · face'");
+        check(grid.contains("newChoiceRow(context).grid(Theme.QUICK_GRID_COLS)") && grid.contains("names[i]+\"·\"+face.of(i)"), "four columns of 'Item n · face'");
         check(grid.contains("changing(label,keys);next.to(index);refreshAll();"), "a tap is one Undo entry over the slot keys");
         check(quick.contains("Applies.quickItems(prefs.quickOn())"), "the card shows only while the Quick button is on");
         check(!code("Widgets").contains("Theme.TOUCH_MIN_DP"), "and its buttons are the app's 48 dp");

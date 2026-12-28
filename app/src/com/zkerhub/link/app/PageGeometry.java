@@ -16,7 +16,8 @@ final class PageGeometry {
     static final int UNDER = 4;
     static final int NAV = 5;
     static final int SECOND_X = 6;
-    static final int SIZE = 7;
+    static final int SECOND_W = 7;
+    static final int SIZE = 8;
     /** The indexes of what {@link #wizard} returns. */
     static final int WIZ_EXPLAIN = 0;
     static final int WIZ_MIDDLE = 1;
@@ -75,6 +76,28 @@ final class PageGeometry {
         out[UNDER] = under;
         out[NAV] = menu ? PageFrame.navWidthDp(windowDp, fontPct, size) : 0;
         out[SECOND_X] = two ? column + Theme.COLUMN_GUTTER_DP : 0;
+        out[SECOND_W] = two ? column : 0;
+        return out;
+    }
+
+    /**
+     * {@code geo}, the columns {@link #of} gave, as {@code page} has them in {@code regionDp} of room (R79, R80): the Quick button page is one column
+     * over all of it; Gear tones has a side column at the left and Display HUD one at the right, the other column taking the rest, or one column when
+     * the rest would be under {@link Theme#SIDE_WIDE_MIN_DP}. Every other page keeps {@code geo}.
+     */
+    static int[] forPage(int page, int[] geo, boolean wantTwo, int regionDp) {
+        boolean sideLeft = page == SettingsPages.GEAR;
+        if (!sideLeft && page != SettingsPages.DISPLAY_HUD && page != SettingsPages.QUICK) {
+            return geo;
+        }
+        int wide = regionDp - Theme.SIDE_COLUMN_DP - Theme.COLUMN_GUTTER_DP;
+        boolean two = page != SettingsPages.QUICK && wantTwo && wide >= Theme.SIDE_WIDE_MIN_DP;
+        int[] out = geo.clone();
+        out[COLUMNS] = two ? 2 : 1;
+        out[SETTINGS] = regionDp;
+        out[COLUMN] = !two ? regionDp : sideLeft ? Theme.SIDE_COLUMN_DP : wide;
+        out[SECOND_W] = !two ? 0 : sideLeft ? wide : Theme.SIDE_COLUMN_DP;
+        out[SECOND_X] = two ? out[COLUMN] + Theme.COLUMN_GUTTER_DP : 0;
         return out;
     }
 

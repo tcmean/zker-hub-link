@@ -1114,7 +1114,19 @@ public final class HudTests {
                         add(hud.build(page));
                     } else if (page == SettingsPages.DISPLAY_HUD) {
                         hudShown = true;
-                        add(hud.build(page));
+                        LinearLayout rows = hud.build(page);
+                        while (rows.getChildCount() > 1) {
+                            View v = rows.getChildAt(0);
+                            rows.removeView(v);
+                            lead(v);
+                        }
+                        LinearLayout area = (LinearLayout) rows.getChildAt(0);
+                        while (area.getChildCount() > 0) {
+                            View v = area.getChildAt(0);
+                            area.removeView(v);
+                            add(v);
+                        }
+                        rightFrom = joins.size();
                         add(hud.screenCheckCard());
                     } else if (page == SettingsPages.MAPS) {
                         mapsShown = true;
@@ -1169,7 +1181,11 @@ public final class HudTests {
                         about();
                     }
                     visual.showTiles();
-                    settle();
+                    if (PageFrame.fixedSides(page)) {
+                        split();
+                    } else {
+                        settle();
+                    }
                     }""");
         p.times("SettingsActivity", "hud.stop();", 2);
         p.times("SettingsActivity", "hud.hide();", 1);

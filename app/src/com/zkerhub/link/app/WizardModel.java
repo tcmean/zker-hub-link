@@ -110,13 +110,13 @@ final class WizardModel {
         return updateReady;
     }
 
-    /** True when the user has stored a setting: any key but the app's own notes (asked_location, the location notes, the edits counter, the setup's notes, the one-look notes last_seen_version, dev_mode, keep_sign, keep_checks and drive_notif_quiet). */
+    /** True when the user has stored a setting: any key but the app's own notes (asked_location, the location notes, the edits counter, the setup's notes, the one-look notes last_seen_version, dev_mode, keep_sign, keep_checks, test_builds and drive_notif_quiet). */
     static boolean hasSettings(java.util.Collection<String> keys) {
         for (String key : keys) {
             if (!AppPrefs.ASKED_LOCATION.equals(key) && !AppPrefs.LOCATION_REFUSED.equals(key) && !AppPrefs.LOCATION_SEEN.equals(key) && !AppPrefs.LOCATION_DENIALS.equals(key) && !AppPrefs.EDITS_REV.equals(key) && !AppPrefs.W_SEEN.equals(key)
                     && !AppPrefs.W_DONE.equals(key) && !AppPrefs.W_STEP.equals(key) && !AppPrefs.W_BASE.equals(key)
                     && !AppPrefs.W_OPEN.equals(key)
-                    && !AppPrefs.LAST_SEEN.equals(key) && !AppPrefs.DEV_MODE.equals(key) && !AppPrefs.KEEP_SIGN.equals(key) && !AppPrefs.KEEP_CHECKS.equals(key)
+                    && !AppPrefs.LAST_SEEN.equals(key) && !AppPrefs.DEV_MODE.equals(key) && !AppPrefs.KEEP_SIGN.equals(key) && !AppPrefs.KEEP_CHECKS.equals(key) && !AppPrefs.TEST_BUILDS.equals(key)
                     && !SettingsCodec.DRIVE_NOTIF_QUIET.equals(key)) {
                 return true;
             }

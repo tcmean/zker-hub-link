@@ -52,6 +52,12 @@ final class HomeCards {
         return stoppedByMotion ? Theme.CHECK_STOPPED_NOTE : SettingsPages.hudModeStatus(dynamicOn, navOn);
     }
 
+    /** The Speed limit card's permissions line (R75, R78): without location it stands beside the Allow location button and names the internet only. */
+    static String permissionLine(boolean locationAllowed, boolean internetAllowed) {
+        String internet = "Internet: " + (internetAllowed ? "allowed" : "not allowed");
+        return locationAllowed ? "Location: allowed" + DOT + internet : internet;
+    }
+
     /**
      * The HUD card's Screen check button (HC22): the last tap that found no HUD display is red until the next tap or a resume; off because the car moved is amber;
      * any look on is green; off is grey.

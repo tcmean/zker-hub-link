@@ -30,6 +30,8 @@ final class AppUpdater {
         final long apkBytes;
         final String sha256;
         final String notes;
+        /** A pre-release: offered only with the test builds switch on. */
+        boolean test;
 
         Release(String tagName, String versionName, String apkName, String apkUrl, long apkBytes, String sha256, String notes) {
             this.tagName = tagName;
@@ -45,14 +47,25 @@ final class AppUpdater {
     private AppUpdater() {
     }
 
-    /** Fetches the latest stable GitHub release for {@code tcmean/zker-hub-link} and aggregates notes newer than {@code currentVersion}. */
-    static Release fetchLatest(String currentVersion) throws IOException {
+    /**
+     * Fetches the highest GitHub release for {@code tcmean/zker-hub-link} (stable only, or with {@code tests} pre-releases too) and
+     * aggregates notes newer than {@code currentVersion}.
+     */
+    static Release fetchLatest(String currentVersion, boolean tests) throws IOException {
         String json = GitHubClient.getText(RELEASES_URL, "application/vnd.github+json", GitHubClient.MAX_TEXT_BYTES);
-        return parseLatest(json, currentVersion);
+        return parseLatest(json, currentVersion, tests);
     }
 
-    /** Pure-Java parser for GitHub's {@code /releases} JSON array. */
+    /** Stable releases only. */
     static Release parseLatest(String json, String currentVersion) throws IOException {
+        return parseLatest(json, currentVersion, false);
+    }
+
+    /**
+     * Pure-Java parser for GitHub's {@code /releases} JSON array. With {@code tests} (release-1-1-1 R8, R27) pre-releases count, a
+     * release without a valid digest is passed over, and at equal version the stable one wins.
+     */
+    static Release parseLatest(String json, String currentVersion, boolean tests) throws IOException {
         List<Object> arr;
         try {
             arr = MiniJson.arr(MiniJson.parse(json));
@@ -63,21 +76,27 @@ final class AppUpdater {
             throw new IOException("Unreadable GitHub releases response");
         }
         Release best = null;
+        String newestStable = null;
         List<Release> newer = new ArrayList<>();
         for (Object item : arr) {
             Map<String, Object> rel = MiniJson.obj(item);
-            if (rel == null || MiniJson.bool(rel, "draft", false) || MiniJson.bool(rel, "prerelease", false)) {
+            if (rel == null || MiniJson.bool(rel, "draft", false) || (!tests && MiniJson.bool(rel, "prerelease", false))) {
                 continue;
             }
             Release cand = fromReleaseMap(rel);
-            if (cand == null) {
+            if (cand == null || (tests && cand.sha256.isEmpty())) {
                 continue;
             }
-            if (best == null || compareVersions(cand.versionName, best.versionName) > 0) {
+            cand.test = MiniJson.bool(rel, "prerelease", false);
+            int order = best == null ? 1 : compareVersions(cand.versionName, best.versionName);
+            if (order > 0 || (order == 0 && best.test && !cand.test)) {
                 best = cand;
             }
             if (currentVersion == null || compareVersions(cand.versionName, currentVersion) > 0) {
                 newer.add(cand);
+                if (!cand.test && (newestStable == null || compareVersions(cand.versionName, newestStable) > 0)) {
+                    newestStable = cand.versionName;
+                }
             }
         }
         if (best == null) {
@@ -91,14 +110,78 @@ final class AppUpdater {
         });
         StringBuilder notes = new StringBuilder();
         for (Release r : newer) {
-            if (!r.notes.trim().isEmpty()) {
+            // A newer stable release's own notes already hold the pre-releases before it (R10)
+            boolean held = r.test && newestStable != null && compareVersions(r.versionName, newestStable) <= 0;
+            if (!held && !r.notes.trim().isEmpty()) {
                 if (notes.length() > 0) {
                     notes.append("\n\n");
                 }
                 notes.append(r.tagName).append("\n").append(r.notes.trim());
             }
         }
-        return new Release(best.tagName, best.versionName, best.apkName, best.apkUrl, best.apkBytes, best.sha256, notes.toString());
+        Release out = new Release(best.tagName, best.versionName, best.apkName, best.apkUrl, best.apkBytes, best.sha256, notes.toString());
+        out.test = best.test;
+        return out;
+    }
+
+    /** True when {@code r} is newer than the running build: never a downgrade. */
+    static boolean newer(Release r, String current) {
+        return r != null && compareVersions(r.versionName, current) > 0;
+    }
+
+    /** The card's line for a found release. */
+    static String foundLine(Release r, String current, boolean tests) {
+        String size = r.apkBytes > 0 ? " (" + PackMeta.formatBytes(r.apkBytes) + ")" : "";
+        String what = !tests ? "New version " : r.test ? "Test build " : "Stable ";
+        return what + r.tagName + size + " available (current: " + current + ").";
+    }
+
+    static String upToDate(boolean tests) {
+        return tests ? "Up to date, test builds included" : "Up to date";
+    }
+
+    /**
+     * Run numbers of the checks and downloads (R25): a cancelled run's answer is no longer current, and the card stays
+     * "cancelling" until that run's thread has ended. Used on the main thread only.
+     */
+    static final class Runs {
+        private int run;
+        private int live;
+        private int alive;
+        private Runnable idle;
+
+        /** A new check or download; its thread calls {@link #ended} once. */
+        int start() {
+            alive++;
+            live = ++run;
+            return run;
+        }
+
+        void cancel() {
+            run++;
+        }
+
+        boolean current(int number) {
+            return number == run;
+        }
+
+        boolean cancelling() {
+            return alive > 0 && live != run;
+        }
+
+        /** Runs once when no thread is left. */
+        void whenIdle(Runnable r) {
+            idle = r;
+        }
+
+        void ended() {
+            alive--;
+            if (alive == 0 && idle != null) {
+                Runnable r = idle;
+                idle = null;
+                r.run();
+            }
+        }
     }
 
     private static Release fromReleaseMap(Map<String, Object> rel) {

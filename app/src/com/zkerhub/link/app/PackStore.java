@@ -101,6 +101,38 @@ final class PackStore {
         return out;
     }
 
+    /**
+     * The ids of every pack folder on disk, whole or not, by name. A damaged or incomplete one is a map that cannot be read, never
+     * an absent one (release-1-1-1 R36). The temp folder of an unfinished download or install has a dot and is not one.
+     */
+    List<String> folders() {
+        List<String> out = new ArrayList<>();
+        File[] dirs = root.listFiles();
+        if (dirs == null) {
+            return out;
+        }
+        for (File d : dirs) {
+            if (d.isDirectory() && PackMeta.validId(d.getName())) {
+                out.add(d.getName());
+            }
+        }
+        Collections.sort(out);
+        return out;
+    }
+
+    /**
+     * Whether another map may be loaded for the edit check (R37): the free heap, the limit less what is in use, is at least 6 times
+     * its limits file, so the check never puts the drive short of memory. The two counts are ART's; unreadable ones mean no.
+     */
+    static boolean roomFor(int maxMb, String bytesAllocated, String bytesFreed, long limitsBytes) {
+        try {
+            long used = Long.parseLong(bytesAllocated) - Long.parseLong(bytesFreed);
+            return maxMb * 1024L * 1024 - used >= 6 * limitsBytes;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
     /** Lists all active installed packs: downloaded packs plus bundled SG+MY unless disabled. */
     List<PackMeta> installed(boolean bundledDisabled, PackMeta bundledMeta) {
         List<PackMeta> out = downloaded();
@@ -132,12 +164,36 @@ final class PackStore {
                 return null;
             }
             long actualBytes = metaFile.length() + limFile.length() + camFile.length() + bgFile.length();
-            return new PackMeta(m.id, m.name, m.country, m.dataDate, m.limitsFormat, m.camerasFormat, m.bgFormat,
+            PackMeta out = new PackMeta(m.id, m.name, m.country, m.dataDate, m.limitsFormat, m.camerasFormat, m.bgFormat,
                     m.roadCount, m.cameraCount, m.downloadBytes, actualBytes, m.sha256, m.url,
                     m.coreBounds, m.bounds, m.coarseBox, m.fineBox, m.credits, m.landmarkNames, m.landmarkAt, false);
+            out.homeRoadCount = m.homeRoadCount;
+            out.homeCameraCount = m.homeCameraCount;
+            return out;
         } catch (IOException e) {
             return null;
         }
+    }
+
+    /** The installed packs that may be chosen: a superseded download is left out (R46). */
+    List<PackMeta> choosable(boolean bundledDisabled, PackMeta bundledMeta, List<PackMeta.Part> parts) {
+        List<PackMeta> out = new ArrayList<>();
+        for (PackMeta p : installed(bundledDisabled, bundledMeta)) {
+            if (!PackMeta.superseded(p, parts, bundledDisabled)) {
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    /** {@code id}, or the bundled map's when {@code id} is a superseded download: the stored choice moves to the map that holds its country. */
+    String standIn(String id, boolean bundledDisabled, List<PackMeta.Part> parts) {
+        return id != null && PackMeta.superseded(readInstalled(id), parts, bundledDisabled) ? PackMeta.BUNDLED_ID : id;
+    }
+
+    /** {@link RegionSelector#pick} over what may be chosen. */
+    String choose(double lat, double lon, String storedId, boolean bundledDisabled, PackMeta bundledMeta, List<PackMeta.Part> parts) {
+        return RegionSelector.pick(lat, lon, standIn(storedId, bundledDisabled, parts), choosable(bundledDisabled, bundledMeta, parts));
     }
 
     /** Total bytes used by downloaded packs on disk. */
@@ -188,7 +244,7 @@ final class PackStore {
                 OsmLimits.load(in);
             }
             try (InputStream in = new FileInputStream(new File(stage, FILE_CAMERAS))) {
-                CameraFile.load(in);
+                CameraFile.load(in, meta.camerasFormat);
             }
 
             File dest = new File(root, expectedId);

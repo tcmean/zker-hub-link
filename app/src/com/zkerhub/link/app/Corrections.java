@@ -339,7 +339,7 @@ final class Corrections {
      * The first record of a way the map has as a road to edit, or -1: one with a limit, or an untagged stretch (map redesign M5).
      * A way the file holds only as the "no limit" remnant near a tagged road (S125d) counts as gone: it has no stretch to open.
      */
-    private static int limitRecord(OsmLimits map, long way) {
+    static int limitRecord(OsmLimits map, long way) {
         for (int r = map.recordOfWay(way); r >= 0 && r < map.recordCount() && map.wayOf(r) == way; r++) {
             if (!map.noLimit(r) || map.editable(r)) {
                 return r;
@@ -389,6 +389,25 @@ final class Corrections {
             }
         }
         return present == e.ways.length ? INTACT : present == 0 ? GONE : PARTLY_CHANGED;
+    }
+
+    /** The metres of a way the map has as a road to edit, or -1 when it has not got it. */
+    static int lengthIn(OsmLimits map, long way) {
+        return limitRecord(map, way) < 0 ? -1 : map.wayLengthM(way);
+    }
+
+    /**
+     * Whether a way of {@code length} metres (-1: not there) still holds all of an edit's range, within {@link #ALIGN_M}: the rule of
+     * the edit list (release-1-1-1 R19), where cut points that moved change nothing. {@link #status} is the older, stricter rule.
+     */
+    static boolean holds(int length, int from, int to) {
+        if (length < 0) {
+            return false;
+        }
+        if (to == EditStore.WHOLE) {
+            return from <= 0 || from <= length + ALIGN_M;
+        }
+        return to <= length + ALIGN_M;
     }
 
     /** A record of the edit's first way that the map still has with a limit, or -1: where the map can centre on it. */

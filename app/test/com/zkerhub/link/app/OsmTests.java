@@ -85,7 +85,7 @@ public final class OsmTests {
             run("bad files are refused", OsmTests::badFiles);
             run("school zone way gives 40 all day", OsmTests::schoolZone);
             run("a flipped payload byte is refused", OsmTests::flippedByte);
-            run("a limit of 151 is refused", OsmTests::limitTooHigh);
+            run("a limit of 151 or 255 loads: the file's byte has no cap of ours", OsmTests::highLimit);
             run("version 3: names, stretch ids and their index", OsmTests::namesAndStretches);
             run("v4 case 9: versions 2 and 3 are refused with a clear error", OsmTests::olderVersionsRefused);
             run("v4 case 6, 5: a cell not in the sparse grid is empty; points outside the data give nothing", OsmTests::sparseGrid);
@@ -437,27 +437,20 @@ public final class OsmTests {
         }
     }
 
-    static void limitTooHigh() throws Exception {
+    static void highLimit() throws Exception {
         byte[] b = fixtureBytes(way(1, "primary", "60", null, p(0, 0), p(100, 0)));
-        // First record: varint id delta (1 byte), then the limit byte; fix the checksum so only the range check can refuse it
-        b[49] = (byte) 151;
-        java.util.zip.CRC32 crc = new java.util.zip.CRC32();
-        crc.update(b, 0, 44);
-        crc.update(b, 48, b.length - 48);
-        long v = crc.getValue();
-        for (int i = 0; i < 4; i++) {
-            b[44 + i] = (byte) (v >>> (8 * i));
+        // First record: varint id delta (1 byte), then the limit byte, then the checksum again
+        for (int limit : new int[] {151, 255}) {
+            b[49] = (byte) limit;
+            java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+            crc.update(b, 0, 44);
+            crc.update(b, 48, b.length - 48);
+            long v = crc.getValue();
+            for (int i = 0; i < 4; i++) {
+                b[44 + i] = (byte) (v >>> (8 * i));
+            }
+            eq(limit, OsmLimits.parse(b).limitOf(0));
         }
-        expectRefused(b, "a limit of 151");
-        b[49] = (byte) 150;
-        crc.reset();
-        crc.update(b, 0, 44);
-        crc.update(b, 48, b.length - 48);
-        v = crc.getValue();
-        for (int i = 0; i < 4; i++) {
-            b[44 + i] = (byte) (v >>> (8 * i));
-        }
-        OsmLimits.parse(b);
     }
 
     private static Way named(long id, String name, String limit, double[]... xy) {
@@ -881,7 +874,7 @@ public final class OsmTests {
     static void realCost() throws Exception {
         Path f = probeDir.resolve("res/raw/limits.bin");
         byte[] bytes = Files.readAllBytes(f);
-        check(bytes.length <= 5_000_000, "limits.bin is " + bytes.length + " bytes, over the 5 MB cap (map redesign M8)");
+        check(bytes.length <= 7_000_000, "limits.bin is " + bytes.length + " bytes, over the 7 MB cap (map redesign M8, raised by R2)");
         Runtime rt = Runtime.getRuntime();
         long best = Long.MAX_VALUE;
         long heap = 0;
@@ -973,8 +966,8 @@ public final class OsmTests {
 
     static void realFileHeader() throws Exception {
         long size = Files.size(probeDir.resolve("res/raw/limits.bin"));
-        // The target was 4 MB (S125d); the untagged Malaysian trunks and the stretch lists raise it to 4.6 MB (map redesign M3, M4 C11), and M8 (owner, 13 Nov 2026) caps it at 5 MB
-        check(size <= 5_000_000, "file size " + size);
+        // The target was 4 MB (S125d); the untagged Malaysian trunks and the stretch lists raise it to 4.6 MB (map redesign M3, M4 C11), M8 (owner, 13 Nov 2026) capped it at 5 MB, and R2 (owner, 22 Dec 2026) at 7 MB for the untagged primary and secondary roads
+        check(size <= 7_000_000, "file size " + size);
         OsmLimits l = real();
         java.util.Set<Long> sgWays = new java.util.HashSet<>();
         for (int r = 0; r < l.recordCount(); r++) {

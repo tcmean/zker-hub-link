@@ -1589,7 +1589,10 @@ public final class SettingsScreenTests {
         // charging-page 36: plus one entry (ViewConfiguration#getDoubleTapTimeout, the quick button's double tap), 703
         // day/night density fix + HUD rear car icon drawable: +1 DisplayMetrics#scaledDensity, +3 Context#getDrawable / Drawable#draw / Drawable#setBounds, 707
         // offline-maps & in-app-updater: +1 comment and 31 entries (zip pack extraction, SHA-256, Handler#post, ApkFileProvider, PackageManager#canRequestPackageInstalls), 739
-        eq(739, count(allow, "\n"));
+        // release-1-1-1: plus one comment line and ListView#dispatchTouchEvent (the edit list's touch), 741
+        // release-1-1-1 rework 08: plus one comment line, ActivityManager#getMemoryClass and Debug#getRuntimeStat (the room for another map), 744
+        // release-1-1-1 brief 31: a blank line, two comment lines, Looper#isCurrentThread and WeakReference (made and read), 750
+        eq(750, count(allow, "\n"));
         eq(1, count(allow, "\nandroid/view/Display#getFlags\n"));
         eq(1, count(allow, "\nandroid/app/Activity#getSystemService\n"));
         check(!allow.replaceAll("(?m)^#.*$", "").toLowerCase().contains("kill"), "a kill member on the allowlist");
@@ -2007,7 +2010,7 @@ public final class SettingsScreenTests {
 
     static void frameGroupsAndPreview() throws Exception {
         String act = bare("SettingsActivity");
-        eq(10, count(act, "join(widgets."));   // GPS fallback and its Switch to GPS after, margin, the Rising volume card, joinWhen, the quick items (one in a loop), the Pedals group, the two About developer switches
+        eq(11, count(act, "join(widgets."));   // GPS fallback and its Switch to GPS after, margin, the Rising volume card, joinWhen, the quick items (one in a loop), the Pedals group, the three About developer switches
         check(count(code("SettingsActivity"), "join(widgets.dependent(widgets.sliderCard(\"Rising volume\"") == 1 && code("SettingsActivity").indexOf("widgets.spec(\"Full at +\"") > code("SettingsActivity").indexOf("join(widgets.dependent(widgets.sliderCard(\"Rising volume\""),
                 "the Rising volume card, with its three sliders, follows its switch");
         check(PageFrame.hasPreview(at("Sign")) && PageFrame.hasPreview(at("Edge")) && PageFrame.hasPreview(SettingsPages.RAIL) && PageFrame.hasPreview(SettingsPages.SPEED_HUD),
@@ -2391,7 +2394,7 @@ public final class SettingsScreenTests {
         // Only the loose lines wrap (the Now line, the delete row, the save note, the HUD warning note and the tabs; the saved looks cards and the panel fill), so a page cannot grow a wrap-width card unseen
         eq(5, count(visual, "Ui.below(context, Theme.WINDOW_WRAP)"));
         eq(4, count(bare("HudPage"), "Ui.below(context, Theme.WINDOW_WRAP)"));   // Speed limit > HUD: the note and the too-large line; Display > HUD: the Now line and the note
-        eq(8, count(bare("LayoutPage"), "Ui.below(context, Theme.WINDOW_WRAP)"));   // tools moved into a right-hand column beside the canvas for single-viewport layout
+        eq(5, count(bare("LayoutPage"), "Ui.below(context, Theme.WINDOW_WRAP)"));   // the five notes, last; the status, the insets and the match buttons are in title lines (R86)
         // The panel's padding counts toward the stack width, and only while the panel's rows are built
         check(visual.contains("widgets.panelInset(Ui.dp(context, Theme.FOLDER_INSET_DP));\n        widgets.plainRows(true);\n        groups(panel);\n        widgets.plainRows(false);\n        widgets.panelInset(0);"), "the panel's padding counts");
         String hud = code("HudPage");

@@ -417,7 +417,7 @@ public final class NotifyTests {
         pins.times("SettingsActivity", "about();", 1); // only open() builds About
         pins.times("SettingsActivity", "refreshAbout();", 2); // the tap seven times and the Off button, nothing else (not resume)
         check(pins.body("SettingsActivity", "private void open(int index)", 1).contains("content.removeAllViews();second.removeAllViews();lead.removeAllViews();joins.clear();")
-                && pins.body("SettingsActivity", "private void open(int index)", 1).contains("about();}visual.showTiles();settle();}"), "open no longer clears both columns, the joins, and settles");
+                && pins.body("SettingsActivity", "private void open(int index)", 1).contains("about();}visual.showTiles();if(PageFrame.fixedSides(page)){split();}else{settle();}}"), "open no longer clears both columns, the joins, and settles");
         // A second start while one runs posts nothing (at most one tick)
         check(pins.flat("Anim").contains("voidstart(){if(!running){running=true;handler().postDelayed(this,period.ms);}}"), "Anim.Every.start can post a second tick");
         // The reader is called nowhere else (a second caller would read outside developer mode)

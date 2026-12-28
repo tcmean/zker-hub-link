@@ -791,14 +791,14 @@ public final class EngineTests {
         n.car(100, 109);
         Rig lim = new Rig(base().build(), false);
         lim.limit(0, 4);
-        lim.limit(1, 151);
+        lim.limit(1, 256);
         lim.limit(2, 5);
-        lim.limit(3, 150);
+        lim.limit(3, 255);
         Rig sp = new Rig(base().build());
         sp.car(0, 301);
         sp.car(1, 300);
         row("R21 margin and range extremes",
-                "20 km/h at 130; 20% at 90; 0% equals 0 km/h; limits 4, 151 dropped, 5, 150 kept; speed 301 dropped",
+                "20 km/h at 130; 20% at 90; 0% equals 0 km/h; limits 4, 256 dropped, 5, 255 kept; speed 301 dropped",
                 "OFF ON | OFF ON | 70=70 | 2 dropped | 1 dropped",
                 t150 + " " + m.out.state + " | " + t108 + " " + n.out.state + " | "
                         + WarningEngine.threshold(70, true, 0) + "=" + WarningEngine.threshold(70, false, 0) + " | "

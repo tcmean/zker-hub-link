@@ -453,7 +453,7 @@ public final class UiSizeTests {
         check(pins.body("SettingsActivity", "private void open(int index)", 1).contains("second.removeAllViews();lead.removeAllViews();joins.clear();"), "the lead goes with the page");
         // its width: both columns, wrapped inside the rows' cap
         check(pins.body("SettingsActivity", "private void shape(boolean two)", 2).contains(
-                "lead.setLayoutParams(newLinearLayout.LayoutParams(Ui.dp(this,Math.min(geo[PageGeometry.SETTINGS],PageFrame.rowMaxDp(PageFrame.PLAIN,fontPct(),sizeIndex()))),Theme.WINDOW_WRAP));"), "the lead is as wide as the settings, within the cap");
+                "lead.setLayoutParams(newLinearLayout.LayoutParams(Ui.dp(this,PageFrame.leadWidthDp(page,geo[PageGeometry.SETTINGS],fontPct(),sizeIndex())),Theme.WINDOW_WRAP));"), "the lead is as wide as the settings, within the cap");
         // the first cards of both columns then start at the same y: each column's first card has the same top margin and nothing above it in either
         check(flat("Ui").contains("p.topMargin=dpk(c,Theme.APP_CARD_GAP_DP);"), "a card has the card gap above, in either column");
     }
